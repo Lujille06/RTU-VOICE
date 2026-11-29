@@ -229,6 +229,10 @@
   font-size: 14px;
   color: var(--gold);
 }
+.cond .cellText {
+  display: inline;
+  white-space: normal;
+}
 .tableNote {
   margin-top: 20px;
   font-family: var(--font-inter);

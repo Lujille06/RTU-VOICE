@@ -29,7 +29,7 @@ const RAISE: { label: string; icon: IconName; accent: "yellow" | "navy" }[] = [
 const AUDIENCES = [
   { title: "Other logged-in students", text: "See only the AI-written title and summary, category, status, and date of a complaint you choose to share. These are written to remove personal details, but are not guaranteed to remove every identifying detail." },
   { title: "The assigned department", text: "Sees the original concern and evidence, but not your account link, name, or RTU email. Details you include or show in files may identify you." },
-  { title: "Administrators", text: "Can link your complaint to your account to follow up. Complaints are pseudonymous, not anonymous." },
+  { title: "Administrators", text: "The admin portal does not show your name. Only authorized personnel with database access can use the internal account link to follow up. Complaints are pseudonymous, not anonymous." },
 ];
 
 const LANDING_PREVIEW: PublicConcern[] = [
@@ -56,7 +56,7 @@ export default function LandingPage() {
             Every voice is <span className={styles.yellow}>HEARD.</span>
           </h1>
           <p className={styles.heroText}>
-            RTU Voice is a student concern and feedback system for RTU Pasig Campus. Raise a concern, track its progress, and see how the university responds. Your complaint is linked to your account for administrator follow-up, but department staff do not receive that account link.
+            RTU Voice is a student concern and feedback system for RTU Pasig Campus. Raise a concern, track its progress, and see how the university responds. Your complaint is linked to your account internally. The admin portal does not show your name, and department staff do not receive your account link, name, or RTU email. Details you include may still identify you.
           </p>
           <div className={styles.heroActions}>
             <Link href="/report" className={`${styles.heroBtn} ${styles.heroBtnYellow}`}>

@@ -1,6 +1,6 @@
 import { Icon, type IconName } from "@/components/Icon";
 import { CATEGORIES } from "@/lib/types";
-import { EVIDENCE_ACCEPT_EXTENSIONS, MAX_TOTAL_BYTES } from "@/features/student/studentTypes";
+import { EVIDENCE_ACCEPT_EXTENSIONS, MAX_FILES, MAX_TOTAL_BYTES } from "@/features/student/studentTypes";
 import styles from "./how-to-submit.module.css";
 
 const EVIDENCE_EXTENSIONS_LABEL = EVIDENCE_ACCEPT_EXTENSIONS.split(",")
@@ -46,7 +46,7 @@ const SAMPLE_CATEGORIES = [
   CATEGORIES[CATEGORIES.length - 1],
 ];
 
-export const EVIDENCE_GUIDANCE = `${EVIDENCE_EXTENSIONS_LABEL}, up to ${EVIDENCE_SIZE_MB} MB per submission.`;
+export const EVIDENCE_GUIDANCE = `${EVIDENCE_EXTENSIONS_LABEL}, up to ${MAX_FILES} files and ${EVIDENCE_SIZE_MB} MB total per submission.`;
 
 export function SampleSubmitForm() {
   return (
@@ -57,7 +57,7 @@ export function SampleSubmitForm() {
           <strong>Report a concern</strong>
           <span className={styles.sampleShield}>
             <Icon name="shield-check" size={15} />
-            Your identity stays shielded
+            Your name is not shown in the portals
           </span>
         </div>
         <div className={styles.sampleBody}>
