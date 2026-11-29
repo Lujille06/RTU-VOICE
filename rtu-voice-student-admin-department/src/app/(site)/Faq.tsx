@@ -10,11 +10,11 @@ import styles from "./landing.module.css";
 const ITEMS = [
   {
     q: "Is it anonymous?",
-    a: "No. Complaints are pseudonymous, not anonymous: each is linked to your account, and administrators can use that link to follow up. Department staff do not receive your name, email, or account link, but details in your complaint or files may identify you.",
+    a: "No. Complaints are pseudonymous, not anonymous: each is linked to your account. The admin portal does not show your name; only authorized personnel with database access can use the internal account link to follow up. Department staff do not receive your name, email, or account link, but details in your complaint or files may identify you.",
   },
   {
     q: "Who sees my concern?",
-    a: "Administrators review your original title, description, and files, and assign the concern to a department. The assigned department can see those complaint details and files, but not your account link, name, or email. If you opt in to sharing, other logged-in students see an AI-written title and summary, category, status, and date—not your name, original text, or priority.",
+    a: "Administrators review your original title, description, and files, and assign the concern to a department. The admin portal does not show your name; only authorized personnel with database access can use the internal account link for follow-up. The assigned department can see the complaint details and files, but not your account link, name, or email. If you opt in to sharing, other logged-in students see an AI-written title and summary, category, status, and date—not your name, original text, or priority.",
   },
   {
     q: "What concerns are not handled here?",
