@@ -1,6 +1,7 @@
 "use client";
 
 import { EmptyState, Pager, SearchBox, adminStyles as s } from "@/components/admin/bits";
+import { InlineLoading } from "@/components/InlineLoading";
 import { useDebouncedSearch, useUrlFilters } from "@/components/admin/useUrlFilters";
 import type { ActivityLogRow } from "@/features/superAdmin/superAdminTypes";
 import { formatLongDate, formatTime } from "@/lib/format";
@@ -75,6 +76,7 @@ export function ActivityLogView({
             <option value="department">Departments only</option>
           </select>
         </div>
+        {pending ? <InlineLoading /> : null}
 
         {error ? (
           <p className="alert alert-error" role="alert" style={{ margin: 16 }}>

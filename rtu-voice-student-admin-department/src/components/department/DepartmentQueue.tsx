@@ -18,6 +18,7 @@ import { useDepartmentModals } from "./useDepartmentModals";
 import { ReturnToAdminModal } from "./ReturnToAdminModal";
 import { HintAnchor } from "./HintAnchor";
 import { DepartmentHintToggle } from "./DepartmentHintToggle";
+import { InlineLoading } from "@/components/InlineLoading";
 import { useHints } from "@/context/HintContext";
 import type { ComplaintRow } from "@/features/department/hints";
 import m from "../admin/modals.module.css";
@@ -390,6 +391,7 @@ export function DepartmentDashboard({
           </select>
           <DepartmentHintToggle />
         </div>
+        {loading ? <InlineLoading /> : null}
         <div className={s.tableWrap}>
           <Table caption="Complaints assigned to your department" rows={rows} actions={actions} />
           {rows.length === 0 && !loadError ? (
@@ -454,6 +456,7 @@ export function DepartmentList({
           </select>
           <DepartmentHintToggle />
         </div>
+        {loading ? <InlineLoading /> : null}
         <div className={s.tableWrap}>
           <Table caption={cfg.title} rows={rows} actions={actions} />
           {rows.length === 0 && !loadError ? (
@@ -515,6 +518,7 @@ export function NeedsAttention({
           </select>
           <DepartmentHintToggle />
         </div>
+        {loading ? <InlineLoading /> : null}
         <div className={s.tableWrap}>
           <Table caption="Complaints that need attention" rows={rows} actions={actions} mode="attention" />
           {rows.length === 0 && !loadError ? (

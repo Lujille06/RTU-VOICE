@@ -24,6 +24,8 @@ interface ModalProps {
   showClose?: boolean;
   /** Hide the built-in close button when a dialog has an explicit back action. */
   hideClose?: boolean;
+  /** Omit the heading area while retaining an accessible dialog label. */
+  hideHeader?: boolean;
   size?: "sm" | "md" | "lg" | "square";
   /** Short interactions stay centered; long content may use a mobile bottom sheet. */
   variant?: "dialog" | "sheet";
@@ -32,7 +34,7 @@ interface ModalProps {
 }
 
 /** Accessible dialog: focus moves in, Escape and backdrop close, focus returns afterwards. */
-export function Modal({ open, onClose, title, subtitle, children, footer, align = "center", titleAside, icon, showClose = false, hideClose = false, size = "md", variant = "dialog", mobileContent = false }: ModalProps) {
+export function Modal({ open, onClose, title, subtitle, children, footer, align = "center", titleAside, icon, showClose = false, hideClose = false, hideHeader = false, size = "md", variant = "dialog", mobileContent = false }: ModalProps) {
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
   const lastFocus = useRef<HTMLElement | null>(null);
@@ -100,7 +102,8 @@ export function Modal({ open, onClose, title, subtitle, children, footer, align 
         className={`${styles.dialog} ${variant === "sheet" ? styles.sheetDialog : styles.dialogVariant} ${align === "left" ? styles.left : ""} ${styles[size]} ${size !== "lg" && align === "center" && !mobileContent ? styles.smallDialog : ""} ${mobileContent ? styles.contentDialog : ""}`}
         role="dialog"
         aria-modal="true"
-        aria-labelledby={titleId}
+        aria-labelledby={hideHeader ? undefined : titleId}
+        aria-label={hideHeader ? title : undefined}
         tabIndex={-1}
       >
         {!hideClose && (showClose || size !== "lg") && align !== "left" ? (
@@ -109,18 +112,22 @@ export function Modal({ open, onClose, title, subtitle, children, footer, align 
           </button>
         ) : null}
         {icon ? <span className={styles.icon}>{icon}</span> : null}
-        <div className={styles.head}>
-          <h2 id={titleId} className={styles.title}>
-            {title}
-          </h2>
-          {titleAside}
-          {align === "left" ? (
-            <button type="button" className={styles.close} aria-label="Close" onClick={onClose}>
-              <Icon name="x" size={20} strokeWidth={2.2} />
-            </button>
-          ) : null}
-        </div>
-        {subtitle ? <p className={styles.subtitle}>{subtitle}</p> : null}
+        {!hideHeader ? (
+          <>
+            <div className={styles.head}>
+              <h2 id={titleId} className={styles.title}>
+                {title}
+              </h2>
+              {titleAside}
+              {align === "left" ? (
+                <button type="button" className={styles.close} aria-label="Close" onClick={onClose}>
+                  <Icon name="x" size={20} strokeWidth={2.2} />
+                </button>
+              ) : null}
+            </div>
+            {subtitle ? <p className={styles.subtitle}>{subtitle}</p> : null}
+          </>
+        ) : null}
         {children ? <div className={styles.body}>{children}</div> : null}
         {footer ? <div className={styles.footer}>{footer}</div> : null}
       </div>
