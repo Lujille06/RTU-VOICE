@@ -9,6 +9,7 @@ import { PAGE_SIZE } from "@/features/shared/sharedUtils";
 import { BackToDashboard, EmptyState, Pager, PriorityPill, SearchBox, StatusPill, adminStyles as s, colType } from "./bits";
 import { useComplaintModals } from "./useComplaintModals";
 import { useUrlFilters } from "./useUrlFilters";
+import { InlineLoading } from "@/components/InlineLoading";
 
 export type ListKind = "total" | "assigned" | "progress" | "resolved";
 
@@ -59,7 +60,7 @@ type Props = {
 /** Total complaints / Assigned / In progress / Resolved list pages. Data comes from the server; filters live in the URL. */
 export function ComplaintList({ kind, rows, total, statusTotal, page, departments, filters, loadError }: Props) {
   const modals = useComplaintModals(departments);
-  const { set } = useUrlFilters();
+  const { set, pending: loading } = useUrlFilters();
   const cfg = CONFIG[kind];
 
   const [query, setQuery] = useState(filters.q);
@@ -151,7 +152,7 @@ export function ComplaintList({ kind, rows, total, statusTotal, page, department
         <p className={s.subtitle}>{cfg.subtitle}</p>
       </div>
 
-      <section className={s.panel} aria-label={cfg.title}>
+      <section className={s.panel} aria-label={cfg.title} aria-busy={loading} style={{ opacity: loading ? 0.6 : 1 }}>
         <div className={s.toolbar}>
           <SearchBox value={query} onChange={setQuery} />
           <select
@@ -177,50 +178,55 @@ export function ComplaintList({ kind, rows, total, statusTotal, page, department
             <option value="oldest">Oldest first</option>
           </select>
         </div>
+        {loading ? <InlineLoading /> : null}
 
-        {loadError ? (
-          <p className="alert alert-error" role="alert">
-            {loadError}
-          </p>
-        ) : null}
+        {!loading ? (
+          <>
+            {loadError ? (
+              <p className="alert alert-error" role="alert">
+                {loadError}
+              </p>
+            ) : null}
 
-        <div className={s.tableWrap}>
-          <table className={s.table}>
-            <caption className="visually-hidden">{cfg.title}</caption>
-            <thead>
-              <tr>
-                {columns.map((col) => (
-                  <th key={col.label} scope="col" data-col={colType(col.label)}>
-                    {col.label}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((c) => (
-                <tr key={c.tracking_id}>
-                  {columns.map((col) => (
-                    <td key={col.label} data-label={col.label} className={typeof col.className === "function" ? col.className(c) : col.className}>
-                      {col.cell(c)}
-                    </td>
+            <div className={s.tableWrap}>
+              <table className={s.table}>
+                <caption className="visually-hidden">{cfg.title}</caption>
+                <thead>
+                  <tr>
+                    {columns.map((col) => (
+                      <th key={col.label} scope="col" data-col={colType(col.label)}>
+                        {col.label}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((c) => (
+                    <tr key={c.tracking_id}>
+                      {columns.map((col) => (
+                        <td key={col.label} data-label={col.label} className={typeof col.className === "function" ? col.className(c) : col.className}>
+                          {col.cell(c)}
+                        </td>
+                      ))}
+                    </tr>
                   ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {rows.length === 0 && !loadError ? (
-            hasFilters ? (
-              <EmptyState
-                message="No complaints match these filters."
-                action={{ label: "Clear filters", onClick: () => { setQuery(""); set({ q: null, dept: null, page: null }); } }}
-              />
-            ) : (
-              <EmptyState message="No complaints in this list yet." action={{ label: "Back to dashboard", href: "/admin" }} />
-            )
-          ) : null}
-        </div>
-        {/* paging happens on the server, so the Pager just changes ?page= */}
-        <Pager page={page} pageSize={PAGE_SIZE} total={total} onPage={(p) => set({ page: p === 1 ? null : p })} />
+                </tbody>
+              </table>
+              {rows.length === 0 && !loadError ? (
+                hasFilters ? (
+                  <EmptyState
+                    message="No complaints match these filters."
+                    action={{ label: "Clear filters", onClick: () => { setQuery(""); set({ q: null, dept: null, page: null }); } }}
+                  />
+                ) : (
+                  <EmptyState message="No complaints in this list yet." action={{ label: "Back to dashboard", href: "/admin" }} />
+                )
+              ) : null}
+            </div>
+            {/* paging happens on the server, so the Pager just changes ?page= */}
+            <Pager page={page} pageSize={PAGE_SIZE} total={total} onPage={(p) => set({ page: p === 1 ? null : p })} />
+          </>
+        ) : null}
       </section>
       {modals.modals}
     </div>

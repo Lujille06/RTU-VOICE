@@ -16,6 +16,11 @@ import { BackToDashboard, EmptyState, Pager, PriorityDot, SearchBox, StatusPill,
 import { StatCards } from "../admin/StatCards";
 import { useDepartmentModals } from "./useDepartmentModals";
 import { ReturnToAdminModal } from "./ReturnToAdminModal";
+import { HintAnchor } from "./HintAnchor";
+import { DepartmentHintToggle } from "./DepartmentHintToggle";
+import { InlineLoading } from "@/components/InlineLoading";
+import { useHints } from "@/context/HintContext";
+import type { ComplaintRow } from "@/features/department/hints";
 import m from "../admin/modals.module.css";
 import d from "./department.module.css";
 
@@ -31,6 +36,7 @@ const ErrorBanner = ({ message }: { message: string | null }) =>
 function useQueueActions() {
   const { refresh } = useUrlFilters();
   const toast = useToast();
+  const { dismissHint } = useHints();
   const [updating, setUpdating] = useState<Row | null>(null);
   const [pending, setPending] = useState<{ c: Row; status: DepartmentStatus } | null>(null);
   const [returning, setReturning] = useState<Row | null>(null);
@@ -40,6 +46,7 @@ function useQueueActions() {
     if (!pending) return;
     const { c, status } = pending;
     setPending(null);
+    dismissHint(false);
     const res = await updateComplaintStatus(c.id, status === "In Progress" ? "in_progress" : "resolved");
     toast(res.message, res.success ? "success" : "error");
     if (res.success) refresh();
@@ -57,9 +64,19 @@ function useQueueActions() {
 
   return {
     modals,
-    setStatus: (c: Row, status: DepartmentStatus) => setPending({ c, status }),
-    openUpdate: (c: Row) => setUpdating(c),
-    openReturn: (c: Row) => setReturning(c),
+    dismissHint: () => dismissHint(false),
+    setStatus: (c: Row, status: DepartmentStatus) => {
+      dismissHint(false);
+      setPending({ c, status });
+    },
+    openUpdate: (c: Row) => {
+      dismissHint(false);
+      setUpdating(c);
+    },
+    openReturn: (c: Row) => {
+      dismissHint(false);
+      setReturning(c);
+    },
     updateModal: (
       <>
         {updating ? <AddUpdateModal key={updating.trackingId} row={updating} onClose={() => setUpdating(null)} /> : null}
@@ -88,10 +105,49 @@ function RowActions({
   const menuElementRef = useRef<HTMLDivElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const [menuPosition, setMenuPosition] = useState<{ top: number; left: number } | null>(null);
+  const updatesRequestRef = useRef<Promise<boolean | null> | null>(null);
+  const hintRequestRef = useRef(0);
+  const toast = useToast();
+  const { hintsEnabled, triggerHint, dismissHint } = useHints();
+  const hintsEnabledRef = useRef(hintsEnabled);
+  hintsEnabledRef.current = hintsEnabled;
   const next = nextDepartmentStatus(c.status);
   const locked = c.status === "Resolved" || !next;
   const menuId = `department-actions-${c.trackingId.toLowerCase()}`;
   const canReturn = c.status === "Assigned";
+  const triggerRowHint = async (trigger: "CLICK_UPDATE_STATUS" | "CLICK_THREE_DOTS") => {
+    if (!hintsEnabledRef.current) return;
+    const requestId = ++hintRequestRef.current;
+
+    let updateExists = false;
+    if (trigger === "CLICK_UPDATE_STATUS" && c.status === "In Progress") {
+      const request = updatesRequestRef.current ?? getComplaintUpdates(c.id).then((result) => {
+        if (!result.success || !result.updates) {
+          toast(result.message || "Couldn't load complaint updates.", "error");
+          return null;
+        }
+        return result.updates.length > 0;
+      });
+      updatesRequestRef.current = request;
+      try {
+        const foundUpdates = await request;
+        if (foundUpdates === null) return;
+        updateExists = foundUpdates;
+      } finally {
+        if (updatesRequestRef.current === request) updatesRequestRef.current = null;
+      }
+    }
+    if (requestId !== hintRequestRef.current || !hintsEnabledRef.current || document.querySelector('[role="dialog"]')) return;
+
+    let status: ComplaintRow["status"] | null = null;
+    if (c.status === "Assigned" || c.status === "Resolved") status = c.status;
+    else if (c.status === "In Progress") status = "In progress";
+    if (!status) return;
+
+    triggerHint(trigger, { trackingId: c.trackingId, status, hasUpdates: updateExists });
+  };
+  const cancelPendingHint = () => { hintRequestRef.current += 1; };
+  useEffect(() => () => { hintRequestRef.current += 1; }, []);
   useEffect(() => {
     if (!menuOpen) return;
     const onKeyDown = (event: KeyboardEvent) => {
@@ -147,33 +203,48 @@ function RowActions({
           Locked
         </button>
       ) : (
-        <select
-          aria-label={`Update status of ${c.trackingId}`}
-          className={`select ${d.updateSelect}`}
-          value=""
-          onChange={(e) => {
-            const st = e.target.value as DepartmentStatus;
-            if (st === next) onStatus(c, st);
-          }}
-        >
-          <option value="" disabled>Update status</option>
-          <option value="" disabled>{c.status === "In Progress" ? "In progress" : c.status} (current)</option>
-          {next ? <option value={next}>{next === "In Progress" ? "In progress" : next}</option> : null}
-        </select>
+        <HintAnchor targetId="update-status-btn" trackingId={c.trackingId}>
+          <select
+            aria-label={`Update status of ${c.trackingId}`}
+            className={`select ${d.updateSelect}`}
+            value=""
+            onClick={() => { void triggerRowHint("CLICK_UPDATE_STATUS"); }}
+            onChange={(e) => {
+              const st = e.target.value as DepartmentStatus;
+              if (st === next) {
+                cancelPendingHint();
+                onStatus(c, st);
+              }
+            }}
+          >
+            <option value="" disabled>Update status</option>
+            <option value="" disabled>{c.status === "In Progress" ? "In progress" : c.status} (current)</option>
+            {next ? <option value={next}>{next === "In Progress" ? "In progress" : next}</option> : null}
+          </select>
+        </HintAnchor>
       )}
       <div className={d.menuWrap} ref={menuRef}>
-        <button
-          ref={menuButtonRef}
-          type="button"
-          className={d.kebab}
-          aria-label={`More actions for ${c.trackingId}`}
-          aria-haspopup="menu"
-          aria-expanded={menuOpen}
-          aria-controls={menuId}
-          onClick={openMenu}
+        <HintAnchor
+          targetId="three-dots-btn"
+          trackingId={c.trackingId}
+          avoidRect={menuOpen && menuPosition ? { ...menuPosition, width: 218, height: 166 } : null}
         >
-          <span aria-hidden="true">⋯</span>
-        </button>
+          <button
+            ref={menuButtonRef}
+            type="button"
+            className={d.kebab}
+            aria-label={`More actions for ${c.trackingId}`}
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
+            aria-controls={menuId}
+            onClick={() => {
+              void triggerRowHint("CLICK_THREE_DOTS");
+              openMenu();
+            }}
+          >
+            <span aria-hidden="true">⋯</span>
+          </button>
+        </HintAnchor>
         {menuOpen && menuPosition && typeof document !== "undefined"
           ? createPortal(
           <div
@@ -195,7 +266,7 @@ function RowActions({
               }
             }}
           >
-            <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); onView(c.trackingId); }}>View updates</button>
+            <button type="button" role="menuitem" onClick={() => { cancelPendingHint(); setMenuOpen(false); dismissHint(false); onView(c.trackingId); }}>View updates</button>
             <button
               type="button"
               role="menuitem"
@@ -203,6 +274,7 @@ function RowActions({
               className={locked ? d.menuItemDisabled : ""}
               onClick={() => {
                 if (locked) return;
+                cancelPendingHint();
                 setMenuOpen(false);
                 onAdd(c);
               }}
@@ -218,6 +290,7 @@ function RowActions({
               className={`${d.menuReturn} ${!canReturn ? d.menuItemDisabled : ""}`}
               onClick={() => {
                 if (!canReturn) return;
+                cancelPendingHint();
                 setMenuOpen(false);
                 onReturn(c);
               }}
@@ -255,7 +328,7 @@ function Table({ caption, rows, actions, mode = "queue" }: { caption: string; ro
           <tr key={c.trackingId} className={d.departmentRow}>
             <td data-label="Date" className={s.date}>{formatShortDate(c.submittedAt)}</td>
             <td data-label="Tracking ID">
-              <button type="button" className={s.idLink} onClick={() => actions.modals.openDetails(c.trackingId)}>{c.trackingId}</button>
+              <button type="button" className={s.idLink} onClick={() => { actions.dismissHint(); actions.modals.openDetails(c.trackingId); }}>{c.trackingId}</button>
             </td>
             <td data-label="Title" className={`${s.strong} ${d.titleCell}`}>{c.title}</td>
             {mode === "queue" ? <td data-label="Assigned" className={s.date}>{c.assignedAt ? formatShortDate(c.assignedAt) : "—"}</td> : null}
@@ -316,7 +389,9 @@ export function DepartmentDashboard({
             <option value="in_progress">In progress</option>
             <option value="resolved">Resolved</option>
           </select>
+          <DepartmentHintToggle />
         </div>
+        {loading ? <InlineLoading /> : null}
         <div className={s.tableWrap}>
           <Table caption="Complaints assigned to your department" rows={rows} actions={actions} />
           {rows.length === 0 && !loadError ? (
@@ -379,7 +454,9 @@ export function DepartmentList({
             <option value="newest">Newest first</option>
             <option value="oldest">Oldest first</option>
           </select>
+          <DepartmentHintToggle />
         </div>
+        {loading ? <InlineLoading /> : null}
         <div className={s.tableWrap}>
           <Table caption={cfg.title} rows={rows} actions={actions} />
           {rows.length === 0 && !loadError ? (
@@ -439,7 +516,9 @@ export function NeedsAttention({
               <option key={p.id} value={String(p.id)}>{p.name}</option>
             ))}
           </select>
+          <DepartmentHintToggle />
         </div>
+        {loading ? <InlineLoading /> : null}
         <div className={s.tableWrap}>
           <Table caption="Complaints that need attention" rows={rows} actions={actions} mode="attention" />
           {rows.length === 0 && !loadError ? (
@@ -495,6 +574,7 @@ type PrevUpdate = { id: string; created_at: string; message: string };
 function AddUpdateModal({ row, onClose }: { row: Row; onClose: () => void }) {
   const { refresh } = useUrlFilters();
   const toast = useToast();
+  const { dismissHint } = useHints();
   const complaintId = row.id;
   const [previous, setPrevious] = useState<PrevUpdate[]>([]);
   const [message, setMessage] = useState("");
@@ -526,6 +606,7 @@ function AddUpdateModal({ row, onClose }: { row: Row; onClose: () => void }) {
   const post = async () => {
     if (posting || !complaintId) return;
     setPosting(true);
+    dismissHint(false);
     const res = await addComplaintUpdate(complaintId, message.trim());
     if (res.success) {
       toast(`Update added to ${row.trackingId}. The student is notified by email.`, "success");

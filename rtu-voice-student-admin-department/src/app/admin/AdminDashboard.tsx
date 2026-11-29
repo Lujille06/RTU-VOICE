@@ -8,6 +8,7 @@ import { StatCards, type StatCounts } from "@/components/admin/StatCards";
 import { ReturnedPill } from "@/components/admin/ReturnedInfo";
 import { useComplaintModals } from "@/components/admin/useComplaintModals";
 import { useUrlFilters } from "@/components/admin/useUrlFilters";
+import { InlineLoading } from "@/components/InlineLoading";
 import type { OngoingComplaint, PendingComplaint } from "@/features/admin/adminTypes";
 import { asPriority, asStatus, ongoingSla, type DepartmentOption } from "@/features/admin/adminUi";
 import { formatShortDate } from "@/lib/format";
@@ -43,7 +44,7 @@ function toStatCounts(c: Record<string, number> | null): StatCounts {
 }
 
 export function AdminDashboard({ tab, counts, pending, master, departments, loadError, filters }: Props) {
-  const { set } = useUrlFilters();
+  const { set, pending: tabLoading } = useUrlFilters();
   const modals = useComplaintModals(departments);
 
   const setTab = (t: "pending" | "master") => set({ tab: t === "master" ? "master" : null, q: null, sort: null, status: null, dept: null });
@@ -65,7 +66,7 @@ export function AdminDashboard({ tab, counts, pending, master, departments, load
         </p>
       ) : null}
 
-      <section className={s.panel} aria-label="Complaint queues">
+      <section className={s.panel} aria-label="Complaint queues" aria-busy={tabLoading} style={{ opacity: tabLoading ? 0.6 : 1 }}>
         <div className={styles.tabs} role="tablist" aria-label="Queues">
           <button
             type="button"
@@ -96,6 +97,7 @@ export function AdminDashboard({ tab, counts, pending, master, departments, load
             <span className={styles.tabCount}>{master.length}</span>
           </button>
         </div>
+        {tabLoading ? <InlineLoading label="Loading complaint queue..." /> : null}
 
         {tab === "pending" ? (
           <PendingQueue rows={pending} departments={departments} filters={filters} modals={modals} />
@@ -123,12 +125,12 @@ function useDebouncedSearch(initial: string, set: (next: Record<string, string |
 }
 
 function PendingQueue({ rows, departments, filters, modals }: { rows: PendingComplaint[]; departments: DepartmentOption[]; filters: Filters; modals: Modals }) {
-  const { set } = useUrlFilters();
+  const { set, pending: loading } = useUrlFilters();
   const [query, setQuery] = useDebouncedSearch(filters.q, set);
   const active = departments.filter((d) => d.is_active); // only active departments can receive assignments
 
   return (
-    <div id="panel-pending" role="tabpanel" aria-labelledby="tab-pending">
+    <div id="panel-pending" role="tabpanel" aria-labelledby="tab-pending" aria-busy={loading} style={{ opacity: loading ? 0.6 : 1 }}>
       <div className={s.toolbar}>
         <SearchBox value={query} onChange={setQuery} />
         <select aria-label="Sort" className={`select ${s.filter}`} value={filters.sort} onChange={(e) => set({ sort: e.target.value === "oldest" ? "oldest" : null })}>
@@ -137,6 +139,7 @@ function PendingQueue({ rows, departments, filters, modals }: { rows: PendingCom
         </select>
         <p className={s.hint}>Choosing a department approves the complaint and runs the AI step.</p>
       </div>
+      {loading ? <InlineLoading label="Updating results..." /> : null}
       <div className={s.tableWrap}>
         <table className={s.table}>
           <caption className="visually-hidden">Pending validation queue</caption>
@@ -213,7 +216,7 @@ function PendingQueue({ rows, departments, filters, modals }: { rows: PendingCom
 }
 
 function MasterQueue({ rows, departments, filters, modals }: { rows: OngoingComplaint[]; departments: DepartmentOption[]; filters: Filters; modals: Modals }) {
-  const { set } = useUrlFilters();
+  const { set, pending: loading } = useUrlFilters();
   const [query, setQuery] = useDebouncedSearch(filters.q, set);
   const [page, setPage] = useState(1);
 
@@ -224,7 +227,7 @@ function MasterQueue({ rows, departments, filters, modals }: { rows: OngoingComp
   const hasFilters = Boolean(filters.q || filters.status || filters.dept);
 
   return (
-    <div id="panel-master" role="tabpanel" aria-labelledby="tab-master">
+    <div id="panel-master" role="tabpanel" aria-labelledby="tab-master" aria-busy={loading} style={{ opacity: loading ? 0.6 : 1 }}>
       <div className={s.toolbar}>
         <SearchBox
           value={query}
@@ -266,6 +269,7 @@ function MasterQueue({ rows, departments, filters, modals }: { rows: OngoingComp
           ))}
         </select>
       </div>
+      {loading ? <InlineLoading label="Updating results..." /> : null}
       <div className={s.tableWrap}>
         <table className={s.table}>
           <caption className="visually-hidden">Master tracking queue</caption>

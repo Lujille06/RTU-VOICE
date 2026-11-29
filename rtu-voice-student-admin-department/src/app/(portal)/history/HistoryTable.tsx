@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { getComplaintDetails } from "@/actions/studentActions";
 import { ComplaintDetailsDialog } from "@/components/ComplaintDetailsDialog";
+import { ComplaintLoadingDialog } from "@/components/ComplaintLoadingDialog";
 import { STATUS_LABELS } from "@/components/ComplaintStatusDetails";
 import { StatusBadge } from "@/components/StatusBadge";
-import { getComplaintDetails } from "@/actions/studentActions";
 import { formatShortDate } from "@/lib/format";
 import type { HistoryRow, TrackedComplaint } from "@/features/student/studentTypes";
 import styles from "./history.module.css";
@@ -26,24 +27,33 @@ export function HistoryTable({
   const [selected, setSelected] = useState<TrackedComplaint | null>(null);
   const [opening, setOpening] = useState<string | null>(null); // tracking ID being loaded
   const [openError, setOpenError] = useState<string | null>(null);
+  const requestId = useRef(0);
 
   const openDetails = async (trackingId: string) => {
     if (opening) return;
+    const currentRequest = ++requestId.current;
     setOpening(trackingId);
     setOpenError(null);
     try {
       const res = await getComplaintDetails(trackingId);
+      if (currentRequest !== requestId.current) return;
       if (res.success && "trackResult" in res && res.trackResult) {
         setSelected(res.trackResult);
       } else {
         setOpenError(res.message || OPEN_ERROR);
       }
     } catch (err) {
+      if (currentRequest !== requestId.current) return;
       console.error(err);
       setOpenError(OPEN_ERROR);
     } finally {
-      setOpening(null);
+      if (currentRequest === requestId.current) setOpening(null);
     }
+  };
+
+  const closeLoading = () => {
+    requestId.current += 1;
+    setOpening(null);
   };
 
   return (
@@ -121,6 +131,7 @@ export function HistoryTable({
         </div>
       )}
 
+      {opening ? <ComplaintLoadingDialog trackingId={opening} kind="details" onClose={closeLoading} /> : null}
       {selected ? <ComplaintDetailsDialog complaint={selected} onClose={() => setSelected(null)} /> : null}
     </div>
   );

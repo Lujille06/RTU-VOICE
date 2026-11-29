@@ -85,7 +85,15 @@ export function PortalShell({ user, children }: { user: CurrentUser; children: R
           {NAV.map((item) => {
             const active = pathname === item.href || (item.href !== "/dashboard" && pathname.startsWith(item.href + "/"));
             return (
-              <Link key={item.href} href={item.href} className={`${styles.navItem} ${active ? styles.navActive : ""}`} aria-current={active ? "page" : undefined}>
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`${styles.navItem} ${active ? styles.navActive : ""}`}
+                aria-current={active ? "page" : undefined}
+                onNavigate={() => {
+                  setMenuOpen(false);
+                }}
+              >
                 <Icon name={item.icon} size={24} strokeWidth={1.6} />
                 {item.label}
               </Link>

@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { ConsoleShell, type ConsoleNavItem } from "../admin/ConsoleShell";
+import { HintProvider } from "@/context/HintContext";
 
 const NAV: ConsoleNavItem[] = [
   { href: "/department", label: "Dashboard", icon: "grid" },
@@ -15,15 +16,17 @@ const NAV: ConsoleNavItem[] = [
 
 export function DepartmentShell({ children, departmentName }: { children: ReactNode; departmentName?: string }) {
   return (
-    <ConsoleShell
-      nav={NAV}
-      homeHref="/department"
-      profileHref="/department/profile"
-      consoleLabel="Department Portal"
-      consoleSub={departmentName}
-      menuLabel="Department menu"
-    >
-      {children}
-    </ConsoleShell>
+    <HintProvider>
+      <ConsoleShell
+        nav={NAV}
+        homeHref="/department"
+        profileHref="/department/profile"
+        consoleLabel="Department Portal"
+        consoleSub={departmentName}
+        menuLabel="Department menu"
+      >
+        {children}
+      </ConsoleShell>
+    </HintProvider>
   );
 }

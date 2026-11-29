@@ -6,6 +6,7 @@ import { EmptyState, Pager, SearchBox, adminStyles as s } from "@/components/adm
 import m from "@/components/admin/modals.module.css";
 import { StudentActiveDialog } from "@/components/admin/StudentActiveDialog";
 import x from "@/components/admin/superadmin.module.css";
+import { InlineLoading } from "@/components/InlineLoading";
 import { Modal } from "@/components/Modal";
 import { useToast } from "@/components/Toast";
 import { useDebouncedSearch, useUrlFilters } from "@/components/admin/useUrlFilters";
@@ -66,6 +67,7 @@ export function StudentsAccountsView({
             <option value="inactive">Deactivated</option>
           </select>
         </div>
+        {loading ? <InlineLoading /> : null}
 
         {error ? (
           <p className="alert alert-error" role="alert" style={{ margin: 16 }}>
