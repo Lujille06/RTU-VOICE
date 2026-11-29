@@ -9,6 +9,7 @@ import x from "@/components/admin/superadmin.module.css";
 import { Icon } from "@/components/Icon";
 import { Modal } from "@/components/Modal";
 import { useToast } from "@/components/Toast";
+import { InlineLoading } from "@/components/InlineLoading";
 import { useDebouncedSearch, useUrlFilters } from "@/components/admin/useUrlFilters";
 import type { DepartmentAccountRow } from "@/features/superAdmin/superAdminTypes";
 
@@ -84,6 +85,7 @@ export function DepartmentsView({
             <Icon name="plus" size={16} strokeWidth={2.4} /> Add department
           </button>
         </div>
+        {loading ? <InlineLoading /> : null}
 
         {error ? (
           <p className="alert alert-error" role="alert" style={{ margin: 16 }}>

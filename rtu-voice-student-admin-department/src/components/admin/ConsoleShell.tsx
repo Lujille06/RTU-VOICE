@@ -107,7 +107,15 @@ export function ConsoleShell({ nav, homeHref, profileHref, consoleLabel, console
           {nav.map((item) => {
             const active = pathname === item.href;
             return (
-              <Link key={item.href} href={item.href} className={`${styles.navItem} ${active ? styles.navActive : ""}`} aria-current={active ? "page" : undefined}>
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`${styles.navItem} ${active ? styles.navActive : ""}`}
+                aria-current={active ? "page" : undefined}
+                onNavigate={() => {
+                  setMenuOpen(false);
+                }}
+              >
                 <Icon name={item.icon} size={22} strokeWidth={1.6} />
                 {item.label}
               </Link>

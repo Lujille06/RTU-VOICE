@@ -2,9 +2,10 @@
 // src/components/admin/useComplaintModals.tsx  (replaces the demo-store version)
 
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { assignComplaint, getComplaintDetails, rejectComplaint } from "@/actions/adminActions";
 import { ComplaintDetailsDialog, ComplaintUpdatesDialog } from "@/components/ComplaintDetailsDialog";
+import { ComplaintLoadingDialog } from "@/components/ComplaintLoadingDialog";
 import type { AdminComplaintDetails, OngoingComplaint } from "@/features/admin/adminTypes";
 import type { DepartmentOption } from "@/features/admin/adminUi";
 import type { TrackedComplaint } from "@/features/student/studentTypes";
@@ -34,8 +35,13 @@ export function useComplaintModals(departments: DepartmentOption[]) {
   const router = useRouter();
   const toast = useToast();
   const [open, setOpen] = useState<Open>(null);
-  const [loading, setLoading] = useState(false);
-  const close = () => setOpen(null);
+  const [loading, setLoading] = useState<{ trackingId: string; kind: "details" | "updates" } | null>(null);
+  const requestId = useRef(0);
+  const close = () => {
+    requestId.current += 1;
+    setLoading(null);
+    setOpen(null);
+  };
   const active = departments.filter((d) => d.is_active);
 
   const done = (message: string) => {
@@ -47,16 +53,19 @@ export function useComplaintModals(departments: DepartmentOption[]) {
   // details + updates come from the same call (it already includes the updates)
   const load = async (trackingId: string, kind: "details" | "updates") => {
     if (loading) return;
-    setLoading(true);
+    const currentRequest = ++requestId.current;
+    setLoading({ trackingId, kind });
     try {
       const res = await getComplaintDetails(trackingId);
+      if (currentRequest !== requestId.current) return;
       if (res.success && "trackResult" in res && res.trackResult) setOpen({ kind, details: res.trackResult });
       else toast(res.message || "Couldn't open that complaint.", "error");
     } catch (err) {
+      if (currentRequest !== requestId.current) return;
       console.error(err);
       toast("Couldn't open that complaint.", "error");
     } finally {
-      setLoading(false);
+      if (currentRequest === requestId.current) setLoading(null);
     }
   };
 
@@ -75,7 +84,9 @@ export function useComplaintModals(departments: DepartmentOption[]) {
   };
 
   let node: ReactNode = null;
-  if (open?.kind === "details") {
+  if (loading) {
+    node = <ComplaintLoadingDialog trackingId={loading.trackingId} kind={loading.kind} onClose={close} />;
+  } else if (open?.kind === "details") {
     const d = open.details;
     node = (
       <ComplaintDetailsDialog
@@ -92,15 +103,13 @@ export function useComplaintModals(departments: DepartmentOption[]) {
         }
       />
     );
-  }
-  if (open?.kind === "updates") {
+  } else if (open?.kind === "updates") {
     const d = open.details;
     node = <ComplaintUpdatesDialog key={`updates-${d.tracking_id}`} complaint={d as unknown as TrackedComplaint} onClose={close} />;
-  }
-  if (open?.kind === "assign")
+  } else if (open?.kind === "assign")
     node = <AssignModal key={open.target.id} target={open.target} departments={active} initialId={open.departmentId} onClose={close} onDone={done} />;
-  if (open?.kind === "reject") node = <RejectModal key={open.target.id} target={open.target} onClose={close} onDone={done} />;
-  if (open?.kind === "reassign") node = <ReassignModal key={open.target.id} target={open.target} departments={active} onClose={close} onDone={done} />;
+  else if (open?.kind === "reject") node = <RejectModal key={open.target.id} target={open.target} onClose={close} onDone={done} />;
+  else if (open?.kind === "reassign") node = <ReassignModal key={open.target.id} target={open.target} departments={active} onClose={close} onDone={done} />;
 
   return { ...api, modals: node };
 }
