@@ -17,7 +17,7 @@ const PILLARS: { icon: IconName; title: string; text: string }[] = [
   {
     icon: "eye-off",
     title: "Pseudonymous",
-    text: "Administrators can link a complaint to your account for follow-up. Department staff do not receive that account link, name, or email, but details in your complaint or files may identify you.",
+    text: "The admin portal does not show your name, and department staff do not receive your account link, name, or email. Only authorized personnel with database access can link a complaint to your account for follow-up. Details in your complaint or files may still identify you.",
   },
   { icon: "search", title: "Trackable", text: "Every concern gets a tracking ID and email updates." },
   {
@@ -76,8 +76,8 @@ export default function AboutPage() {
               </p>
               <p className={`${styles.whyText} ${legalStyles.legalText}`}>
                 You submit once, an administrator routes it, the department posts updates, and you follow it with your tracking
-                ID. Administrators can link a complaint to your account; department staff do not receive that link. Content
-                and files you submit can still identify you.
+                ID. Neither administrators in the portal nor department staff can see who you are. Content and files you
+                submit can still identify you.
               </p>
             </div>
             <ul className={styles.stats}>
