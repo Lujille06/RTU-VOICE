@@ -16,7 +16,8 @@ departments, and the superadmin.
 
 The application uses Next.js App Router, React, TypeScript, CSS Modules, Supabase Auth and
 PostgreSQL RPCs, Resend for email, and OpenRouter for optional AI-assisted complaint analysis.
-Application data is not stored in browser `localStorage`.
+Complaint and account data is not stored in browser `localStorage`; the Department Portal stores
+only guidance-hint preferences and dismissals there.
 
 ## Requirements
 
@@ -99,6 +100,15 @@ Security (RLS). Never prefix it with `NEXT_PUBLIC_`.
 Students can register using an `@rtu.edu.ph` email address and verify it with an emailed one-time
 code. Staff accounts are provisioned by the superadmin; they do not register through the student
 flow. After login, the account role determines the portal destination.
+
+## Guidance and loading feedback
+
+- The Department Portal provides contextual next-step hints beside complaint actions. The
+  **Guidance Hints** toggle is off by default. Users can dismiss a hint temporarily with **Got it**
+  or dismiss it until guidance is re-enabled with **Don't show again**.
+- Filter changes in Admin, Department, and Superadmin lists, the Student Public Dashboard, and the
+  Admin Statistics department filter show progress feedback while results update. Complaint
+  detail and update requests show a loading state in the Student, Admin, and Department portals.
 
 ## Application structure
 

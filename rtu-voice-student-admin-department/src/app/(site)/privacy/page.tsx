@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Privacy Notice" };
 type Cell = "yes" | "no" | { text: string };
 const AUDIENCES = ["You", "Other logged-in students", "Department staff", "Administrators"] as const;
 const ROWS: { info: string; cells: [Cell, Cell, Cell, Cell] }[] = [
-  { info: "Your name, RTU email, and account link", cells: ["yes", "no", "no", "yes"] },
+  { info: "Your name, RTU email, and account link", cells: ["yes", "no", "no", { text: "Not in the portal (database access only)" }] },
   { info: "Original title, description, and evidence", cells: ["yes", "no", "yes", "yes"] },
   { info: "AI-written title and summary", cells: ["yes", { text: "Only if you share" }, "no", "yes"] },
   { info: "Category, status, and date", cells: ["yes", { text: "Only if you share" }, "yes", "yes"] },
@@ -46,7 +46,7 @@ export default function PrivacyPage() {
         title="Privacy Notice"
         lead="Plain language on what we collect, who can see it, and how long we keep it."
         chips={[
-          { icon: "clock", label: "Last Updated: November 25, 2026" },
+          { icon: "clock", label: "Last Updated: November 29, 2026" },
           { icon: "clock", label: "Effective: November 26, 2026" },
           { icon: "shield", label: "Data Privacy Act of 2012" },
         ]}
@@ -78,8 +78,8 @@ export default function PrivacyPage() {
             </li>
           </ul>
           <p>
-            Evidence may be JPG, PNG, WebP, MP3, M4A, WAV, PDF, or MP4, up to 5 MB total per complaint. Students see their
-            own file names; staff see neutral labels such as “Evidence 1.”
+            Evidence may be JPG, PNG, WebP, MP3, M4A, WAV, PDF, or MP4, up to 5 files and 5 MB total per complaint.
+            Students see their own file names; staff see neutral labels such as “Evidence 1.”
           </p>
         </LegalSection>
 
@@ -91,15 +91,17 @@ export default function PrivacyPage() {
             <li>
               For complaints you choose to share, to create an AI-written title and summary for the logged-in student dashboard.
             </li>
+            <li>To notify the assigned department by email when a complaint is assigned or reassigned.</li>
             <li>To notify administrators when a department returns a complaint.</li>
           </ul>
         </LegalSection>
 
         <LegalSection n={4} title="Who can see what">
           <p>
-            Complaints are pseudonymous, not anonymous: each complaint is linked to the student’s account. Administrators
-            can use that link to follow up. Department staff do not receive the account link or the student’s name, email, or
-            account details. However, information you choose to include in a complaint or file may identify you to staff.
+            Complaints are pseudonymous, not anonymous: each complaint is linked to the student’s account. The admin portal
+            does not show the student’s name; only authorized personnel with database access can use that link to follow up
+            and investigate abuse. Department staff do not receive the account link or the student’s name, email, or account
+            details. However, information you choose to include in a complaint or file may identify you to staff.
           </p>
           <div className={s.tableWrap}>
             <table className={s.table}>
@@ -141,18 +143,18 @@ export default function PrivacyPage() {
           <p className={s.tableNote}>
             Only logged-in students can view the dashboard. For a complaint shared by its student, it shows the AI-written
             title and summary, category, status, and date—not the student’s name, original text, or priority. The general
-            public cannot view the dashboard. Staff assigned to a shared complaint can also see its AI-written title and
-            summary.
+            public cannot view the dashboard. Department staff do not see the AI-written title and summary.
           </p>
         </LegalSection>
 
         <LegalSection n={5} title="How complaint identity works">
           <p>
-            Your account and complaint are linked internally so administrators can follow up. That account link is not
-            provided to department staff or other students. Staff can see the original title, description, and attached
-            files for complaints assigned to their department. Adding your name, contact details, or other identifying
-            information is your choice; those details, and details visible in a photo, document, or voice recording, can
-            identify you to staff.
+            Your account and complaint are linked internally so authorized personnel with database access can follow up
+            and investigate abuse. The admin portal does not show your name, and the account link is not provided to
+            department staff or other students. Staff can see the original title, description, and attached files for
+            complaints assigned to their department. Adding your name, contact details, or other identifying information
+            is your choice; those details, and details visible in a photo, document, or voice recording, can identify you
+            to staff.
           </p>
         </LegalSection>
 
@@ -169,16 +171,18 @@ export default function PrivacyPage() {
               <tbody>
                 <tr>
                   <th scope="row" className={s.rowHead}>Rejected or spam complaints</th>
-                  <td>Permanently deleted after 30 days.</td>
-                  <td>Permanently deleted.</td>
+                  <td>Visible to you for 30 days after rejection.</td>
+                  <td>
+                    Permanently deleted, together with their evidence, update messages, and activity-log entries.
+                  </td>
                 </tr>
                 <tr>
                   <th scope="row" className={s.rowHead}>Resolved complaints</th>
                   <td>1 year after resolution.</td>
                   <td>
                     Anonymized into <code>complaints_archive</code>. The title, description, evidence, tracking ID, and
-                    student link are deleted. Category, department, priority, dates, SLA results, and number of returns
-                    are kept in the archive.
+                    student link are deleted. Category, department, priority, whether it was shared, dates, resolution
+                    time, SLA results, and number of returns are kept in the archive.
                   </td>
                 </tr>
                 <tr>
@@ -189,12 +193,13 @@ export default function PrivacyPage() {
                 <tr>
                   <th scope="row" className={s.rowHead}>Deactivated student accounts</th>
                   <td>
-                    The 30-day grace period starts when the account is deactivated. The account remains inactive while
-                    complaints remain.
+                    A 30-day grace period after deactivation, counted from the account’s last update. The account stays
+                    inactive while any of your complaints is still Pending, Assigned, or In Progress.
                   </td>
                   <td>
-                    The nightly job deletes the profile, login, and OTP records once the grace period has passed and no
-                    complaints remain after resolution and anonymization.
+                    Once the grace period has passed and none of your complaints is Pending, Assigned, or In Progress,
+                    the nightly job archives the account and deletes the profile, login, and OTP records. Your Resolved
+                    or Rejected complaints are detached from the account and follow their own retention periods.
                   </td>
                 </tr>
                 <tr>
@@ -207,18 +212,17 @@ export default function PrivacyPage() {
                 </tr>
                 <tr>
                   <th scope="row" className={s.rowHead}>OTP records</th>
-                  <td>The code expires after 10 minutes; its database record may remain after it is no longer usable.</td>
-                  <td>
-                    Expired records are deleted by a separate scheduled cleanup, apart from account removal. The exact
-                    cleanup timing has not been specified.
-                  </td>
+                  <td>The code expires after 10 minutes; its database record is kept for 2 days after it is created.</td>
+                  <td>Deleted by a daily cleanup, and also when a deactivated student account is removed.</td>
                 </tr>
               </tbody>
             </table>
           </div>
           <p>
-            Department update messages and activity-log reasons are deleted when a complaint is anonymized. The 1-year
-            period starts after resolution; a complaint that is still being handled cannot be erased on request.
+            Department update messages and the complaint’s activity-log entries are deleted when a complaint is
+            anonymized or a rejected complaint is purged, and evidence files are deleted from storage first. The 1-year
+            period starts after resolution; a complaint that is still being handled cannot be erased on request. Cleanup
+            jobs run daily between 3:00 and 4:00 a.m. Philippine time.
           </p>
         </LegalSection>
 
@@ -263,7 +267,12 @@ export default function PrivacyPage() {
               been verified. See{" "}
               <a href="https://console.groq.com/docs/your-data">Groq’s data handling information</a>.
             </li>
-            <li>Resend: student status and department-update emails, and administrator notifications when a department returns a complaint.</li>
+            <li>
+              Resend: student status and department-update emails, notifications to a department when a complaint is
+              assigned or reassigned, and administrator notifications when a department returns a complaint. Emails to
+              departments identify a complaint by its tracking ID only, and emails to administrators do not include your
+              name, email, or account details. Emails sent to you may address you by name.
+            </li>
           </ul>
           <p>
             When AI processing runs, the original title and description are sent to the provider being attempted. Model
@@ -292,8 +301,9 @@ export default function PrivacyPage() {
             <li>
               <span className={s.k}>Delete:</span> email the privacy contact below. A Super Admin deactivates the account
               immediately. Profile, login, and OTP records are removed by the nightly job only after the 30-day grace
-              period has passed and no complaints remain after resolution and anonymization. This can take more than a
-              year after the last complaint is resolved.
+              period has passed and none of your complaints is still Pending, Assigned, or In Progress. This can take
+              longer if a complaint is still open. Your Resolved or Rejected complaints are then detached from your
+              account and kept only for their own retention periods.
             </li>
           </ul>
           <p>

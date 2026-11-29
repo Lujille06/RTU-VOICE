@@ -12,7 +12,7 @@ export default function TermsPage() {
         title="Terms of Use"
         lead="The simple rules for using RTU Voice, so it stays useful and safe for everyone."
         chips={[
-          { icon: "clock", label: "Last Updated: November 25, 2026" },
+          { icon: "clock", label: "Last Updated: November 29, 2026" },
           { icon: "clock", label: "Effective: November 26, 2026" },
           { icon: "users", label: "For RTU—Pasig students" },
         ]}
@@ -52,18 +52,19 @@ export default function TermsPage() {
 
         <LegalSection n={4} title="Evidence files">
           <p>
-            You may attach JPG, PNG, WebP, MP3, M4A, WAV, PDF, or MP4 files, up to{" "}
-            <strong>5 MB total per complaint.</strong> Staff see neutral labels such as “Evidence 1”; students see their
-            own file names. A file can still identify you through a face, voice, or name on a document. Adding identifying
-            details is your choice.
+            You may attach JPG, PNG, WebP, MP3, M4A, WAV, PDF, or MP4 files, up to <strong>5 files and 5 MB total per
+            complaint.</strong> Staff see neutral labels such as “Evidence 1”; students see their own file names. A file
+            can still identify you through a face, voice, or name on a document. Adding identifying details is your choice.
           </p>
         </LegalSection>
 
         <LegalSection n={5} title="Be honest and respectful">
           <ul>
             <li>Rejected or spam complaints are permanently deleted after 30 days.</li>
-            <li>Authorized administrators can see who submitted a concern through an internal link, so they can follow up and investigate abuse.</li>
-            <li>Whether serious misuse may be referred to a university discipline process is [TO CONFIRM].</li>
+            <li>
+              The admin portal does not show who submitted a concern. Each complaint is linked to your account internally,
+              and only authorized personnel with database access can use that link to follow up and investigate abuse.
+            </li>
           </ul>
         </LegalSection>
 
@@ -82,16 +83,19 @@ export default function TermsPage() {
 
         <LegalSection n={7} title="Identity and privacy">
           <p>
-            Concerns are pseudonymous, not anonymous: each complaint is linked to your account, and authorized
-            administrators can use that link to follow up. Department staff do not receive your name, email, account
-            details, or the account link, but they can see the complaint title, description, and files assigned to them.
-            Details you choose to include may identify you. See the <Link href="/privacy">Privacy Notice</Link> for details.
+            Concerns are pseudonymous, not anonymous: each complaint is linked to your account. The admin portal does not
+            show your name, and only authorized personnel with database access can use that link to follow up or
+            investigate abuse. Department staff do not receive your name, email, account details, or the account link,
+            but they can see the complaint title, description, and files assigned to them. Details you choose to include
+            may identify you. See the <Link href="/privacy">Privacy Notice</Link> for details.
           </p>
         </LegalSection>
 
         <LegalSection n={8} title="Your content">
           <p>
-            Ownership and any permissions for using submitted content beyond handling your complaint are [TO CONFIRM].
+            You are responsible for ensuring that you have the right to submit any text or files. RTU Voice uses submitted
+            content to review and handle your concern. If you opt in to dashboard sharing, the original title and
+            description may also be processed by AI to create the public title and summary described in the Privacy Notice.
           </p>
         </LegalSection>
 
@@ -114,7 +118,8 @@ export default function TermsPage() {
         <LegalSection n={11} title="Privacy and governing law">
           <p>
             Our <Link href="/privacy">Privacy Notice</Link> explains how we handle your personal data and forms part of these
-            terms. Governing-law wording is [TO CONFIRM].
+            terms. These Terms and your use of RTU Voice are governed by applicable laws of the Republic of the Philippines,
+            including the Data Privacy Act of 2012 where applicable.
           </p>
         </LegalSection>
 
@@ -127,9 +132,9 @@ export default function TermsPage() {
             guarantee a specific outcome or response time.
           </p>
           <p>
-            A submitted complaint cannot be withdrawn. If you need one reviewed, contact the admin office. Contact details
-            are [TO CONFIRM]. A complaint still being handled cannot be erased on request; see the Privacy Notice for the
-            deletion process and retention periods.
+            A submitted complaint cannot be withdrawn. If you need one reviewed, contact the admin office or the RTU Voice
+            team at <a href="mailto:2024-200380@rtu.edu.ph">2024-200380@rtu.edu.ph</a>. A complaint still being handled
+            cannot be erased on request; see the Privacy Notice for the deletion process and retention periods.
           </p>
         </LegalSection>
 
@@ -145,15 +150,17 @@ export default function TermsPage() {
 
         <LegalSection n={14} title="Emails">
           <p>
-            We use Resend to email you one-time codes, status changes, and department updates. Administrators are emailed
-            when a department returns a complaint. Email content and links may vary by message.
+            We use Resend to email you one-time codes, status changes, and department updates; these emails may address
+            you by name. Departments are emailed when a complaint is assigned or reassigned to them, and those emails
+            identify the complaint by tracking ID only. Administrators are emailed when a department returns a complaint.
+            Email content and links may vary by message.
           </p>
         </LegalSection>
 
         <LegalSection n={15} title="Changes">
           <p>
-            We may update these terms and will tell you about important changes in the system. The effect of continued use
-            after a change is [TO CONFIRM]. Questions:{" "}
+            We may update these terms and will tell you about important changes in the system. By continuing to use RTU
+            Voice after updated Terms take effect, you agree to the revised Terms. Questions:{" "}
             <a href="mailto:2024-200380@rtu.edu.ph">2024-200380@rtu.edu.ph</a>.
           </p>
         </LegalSection>
