@@ -147,6 +147,9 @@ export default function AboutPage() {
               <li key={t}>{t}</li>
             ))}
           </ul>
+          <Link href="/about/ai-model" className={styles.modelLink}>
+            About our AI model
+          </Link>
         </div>
       </section>
 

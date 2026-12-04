@@ -312,6 +312,27 @@
   font-weight: 600;
   font-size: 14px;
 }
+.modelLink {
+  margin-top: 24px;
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  padding: 0 18px;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 7px;
+  color: var(--white);
+  font-family: var(--font-inter);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.modelLink:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+.modelLink:focus-visible {
+  outline: 2px solid var(--white);
+  outline-offset: 3px;
+}
 
 /* Contact CTA */
 .contact {

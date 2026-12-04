@@ -1,11 +1,14 @@
 import "server-only";
 import { SYSTEM_PROMPT, PRIORITY_ONLY_PROMPT } from "./prompt";
 
-type Provider = "openrouter" | "groq";
 type Attempt = { provider: Provider; model: string; timeoutMs: number };
 
-// Tried in order: OpenRouter first, Groq as the safety net
+// Tried in order: Custom first, OpenRouter and Groq as the safety net
+type Provider = "custom" | "openrouter" | "groq";
+
 const ATTEMPTS: Attempt[] = [
+  // Your fine-tuned model first, then the existing APIs as safety net
+  { provider: "custom", model: process.env.CUSTOM_MODEL ?? "complaint-model-v7", timeoutMs: 25_000 },
   { provider: "openrouter", model: process.env.OPENROUTER_MODEL ?? "nvidia/nemotron-3-ultra-550b-a55b:free", timeoutMs: 10_000 },
   { provider: "openrouter", model: process.env.OPENROUTER_FALLBACK ?? "google/gemma-4-31b-it:free", timeoutMs: 10_000 },
   { provider: "groq", model: process.env.GROQ_MODEL ?? "openai/gpt-oss-120b", timeoutMs: 15_000 },
@@ -13,6 +16,10 @@ const ATTEMPTS: Attempt[] = [
 ];
 
 const PROVIDERS: Record<Provider, { url: string; apiKey: string | undefined }> = {
+  custom: {
+    url: process.env.CUSTOM_URL ?? "",
+    apiKey: process.env.CUSTOM_URL ? (process.env.CUSTOM_API_KEY ?? "ollama") : undefined,
+  },
   openrouter: {
     url: "https://openrouter.ai/api/v1/chat/completions",
     apiKey: process.env.OPENROUTER_API_KEY,
@@ -25,7 +32,7 @@ const PROVIDERS: Record<Provider, { url: string; apiKey: string | undefined }> =
 
 const PRIORITIES = ["high", "mid", "low"] as const;
 const MAX_DESCRIPTION = 500;
-const TOTAL_MS = 35_000;
+const TOTAL_MS = 60_000;
 
 export type AnalyzeType = { title: string; description: string; is_public: boolean };
 
@@ -68,7 +75,7 @@ async function callModel(
       model,
       response_format: { type: "json_object" },
       temperature: 0.2,
-      // Groq-specific options (reasoning tokens count toward the limit)
+      ...(provider === "custom" && { max_tokens: 512 }),
       ...(provider === "groq" && { max_completion_tokens: 1024 }),
       ...(isGroqGptOss && { reasoning_effort: "low" }),
       messages: [
@@ -111,10 +118,13 @@ export async function analyzeComplaint(input: AnalyzeType): Promise<ComplaintAna
     if (remaining <= 0) break;
 
     try {
-      return await callModel(attempt, input, Math.min(attempt.timeoutMs, remaining));
+      const result = await callModel(attempt, input, Math.min(attempt.timeoutMs, remaining));
+      console.log(`[ai] answered by ${attempt.provider}:${attempt.model}`);
+      return result;
     } catch (err) {
       console.error(`[ai] ${attempt.provider}:${attempt.model} failed:`, err instanceof Error ? err.message : err);
     }
+
   }
   return null;
 }

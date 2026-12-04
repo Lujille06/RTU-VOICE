@@ -129,7 +129,9 @@ export default function TermsPage() {
             department updates the status (In Progress, Resolved) and may post update messages for you. When an
             administrator assigns a complaint, AI reads its original title and description and returns a priority visible to
             administrators and department staff. Administrators cannot change that priority. Submitting a concern does not
-            guarantee a specific outcome or response time.
+            guarantee a specific outcome or response time. AI assists triage only; staff should review high-priority
+            complaints and not rely on the label alone. See{" "}
+            <Link href="/about/ai-model">About our AI model</Link> for its evaluation results and limitations.
           </p>
           <p>
             A submitted complaint cannot be withdrawn. If you need one reviewed, contact the admin office or the RTU Voice
@@ -144,7 +146,8 @@ export default function TermsPage() {
             can see an AI-written title and summary intended to remove personal details, plus the category, status, and
             date. This is not a guarantee that every identifying detail will be removed. The dashboard does not show your
             name, original text, or priority; the general public cannot view it. If you do not opt in, your complaint is
-            not shown there. Department update messages are not shown on the dashboard.
+            not shown there. Department update messages are not shown on the dashboard. See{" "}
+            <Link href="/about/ai-model">About our AI model</Link> for the measured limitations of AI-written summaries.
           </p>
         </LegalSection>
 

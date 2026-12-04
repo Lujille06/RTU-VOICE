@@ -1,13 +1,15 @@
 "use client";
 
+import { useEffect, useEffectEvent, useId, useRef } from "react";
 import { EmptyState, Pager, SearchBox, adminStyles as s } from "@/components/admin/bits";
 import { InlineLoading } from "@/components/InlineLoading";
 import { useDebouncedSearch, useUrlFilters } from "@/components/admin/useUrlFilters";
 import type { ActivityLogRow } from "@/features/superAdmin/superAdminTypes";
 import { formatLongDate, formatTime } from "@/lib/format";
+import { createClient } from "@/lib/supabase/client";
 import styles from "./activity.module.css";
 
-// These values must match the names in your `actions` table (run: select * from actions;).
+// These values must match the action names stored in `complaint_activity_log`.
 const ACTION_OPTIONS = [
   { value: "department_assigned", label: "Assigned" },
   { value: "department_reassigned", label: "Reassigned" },
@@ -43,7 +45,58 @@ export function ActivityLogView({
   pageSize: number;
   error: string | null;
 }) {
-  const { params, update, pending } = useUrlFilters();
+  const { params, update, pending, refresh } = useUrlFilters();
+  const refreshOnActivityChange = useEffectEvent(refresh);
+  const hookId = useId().replace(/[^a-zA-Z0-9]/g, "");
+  const channelGeneration = useRef(0);
+  useEffect(() => {
+    const supabase = createClient();
+    let active = true;
+    let subscribedOnce = false;
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+    const channelId = `${hookId}-${++channelGeneration.current}`;
+
+    const subscribe = async () => {
+      try {
+        await supabase.realtime.setAuth();
+        if (!active) return;
+
+        channel = supabase
+          .channel(`superadmin-activity-log:${channelId}`)
+          .on("postgres_changes", { event: "*", schema: "public", table: "complaint_activity_log" }, (payload) => {
+            if (!active) return;
+            if (process.env.NODE_ENV === "development") {
+              console.info("[superadmin activity realtime] change received:", payload.eventType);
+            }
+            refreshOnActivityChange();
+          })
+          .subscribe((status, error) => {
+            if (!active) return;
+            if (status === "SUBSCRIBED") {
+              if (process.env.NODE_ENV === "development") {
+                console.info("[superadmin activity realtime] subscribed");
+              }
+              if (subscribedOnce) refreshOnActivityChange();
+              subscribedOnce = true;
+            } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+              console.warn("[superadmin activity realtime] subscription failed:", {
+                status,
+                detail: error?.message ?? "No error details returned.",
+              });
+            }
+          });
+      } catch (error) {
+        if (active) console.error("[superadmin activity realtime] setup failed:", error);
+      }
+    };
+
+    void subscribe();
+
+    return () => {
+      active = false;
+      if (channel) void supabase.removeChannel(channel);
+    };
+  }, [hookId]);
   const action = params.get("action") ?? "";
   const role = params.get("role") ?? "";
   const [query, setQuery] = useDebouncedSearch(params.get("q") ?? "", (v) => update({ q: v, page: 1 }));

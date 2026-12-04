@@ -158,6 +158,11 @@
     padding: 0 var(--gutter);
   }
 }
+@media (max-width: 900px) {
+  .consoleSub {
+    display: none;
+  }
+}
 @media (max-width: 760px) {
   .console,
   .consoleBlock {

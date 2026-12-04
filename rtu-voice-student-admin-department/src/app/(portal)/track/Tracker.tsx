@@ -9,6 +9,7 @@ import { Icon } from "@/components/Icon";
 import { Modal } from "@/components/Modal";
 import { trackComplaint } from "@/actions/studentActions";
 import type { TrackedComplaint } from "@/features/student/studentTypes";
+import { useComplaintRealtime } from "@/hooks/useComplaintRealtime";
 import styles from "./track.module.css";
 
 const ID_PATTERN = /^STU-[A-Z0-9]{5}$/;
@@ -31,6 +32,15 @@ export function Tracker() {
   const [busy, setBusy] = useState(false);
   const [showUpdate, setShowUpdate] = useState(false);
   const latest = useRef(0); // ignore a response that arrives after a newer lookup started
+  const activeTrackingId = useRef<string | null>(null);
+  const trackedId = lookup.state === "found" ? lookup.complaint.tracking_id : null;
+
+  useComplaintRealtime(
+    () => {
+      if (trackedId && activeTrackingId.current === trackedId) void run(trackedId);
+    },
+    { enabled: trackedId !== null, trackingId: trackedId ?? undefined, includeUpdates: true }
+  );
 
   const run = async (raw: string) => {
     const id = raw.trim().toUpperCase();
@@ -44,6 +54,7 @@ export function Tracker() {
     }
 
     const mine = ++latest.current;
+    activeTrackingId.current = id;
     setBusy(true);
     setQuery(id);
     try {

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useId } from "react";
 import type { Priority, Status } from "@/lib/types";
 import { Icon } from "../Icon";
 import s from "./admin.module.css";
@@ -110,10 +111,14 @@ export function BackToDashboard({ href = "/admin" }: { href?: string }) {
 }
 
 export function SearchBox({ value, onChange, label = "Search by Tracking ID" }: { value: string; onChange: (v: string) => void; label?: string }) {
+  const inputId = useId();
+
   return (
     <div className={s.search}>
       <Icon name="search" size={17} strokeWidth={2} />
       <input
+        id={inputId}
+        name="search"
         type="search"
         className={s.searchInput}
         placeholder={label}

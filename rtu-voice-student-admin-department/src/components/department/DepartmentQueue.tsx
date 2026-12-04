@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import { addComplaintUpdate, getComplaintDetailsDepartment, returnComplaint, updateComplaintStatus } from "@/actions/departmentActions";
 import { getComplaintUpdates } from "@/actions/sharedActions";
@@ -20,6 +20,7 @@ import { HintAnchor } from "./HintAnchor";
 import { DepartmentHintToggle } from "./DepartmentHintToggle";
 import { InlineLoading } from "@/components/InlineLoading";
 import { useHints } from "@/context/HintContext";
+import { useComplaintRealtime } from "@/hooks/useComplaintRealtime";
 import type { ComplaintRow } from "@/features/department/hints";
 import m from "../admin/modals.module.css";
 import d from "./department.module.css";
@@ -105,6 +106,7 @@ function RowActions({
   const menuElementRef = useRef<HTMLDivElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const [menuPosition, setMenuPosition] = useState<{ top: number; left: number } | null>(null);
+  const statusSelectId = useId();
   const updatesRequestRef = useRef<Promise<boolean | null> | null>(null);
   const hintRequestRef = useRef(0);
   const toast = useToast();
@@ -205,6 +207,8 @@ function RowActions({
       ) : (
         <HintAnchor targetId="update-status-btn" trackingId={c.trackingId}>
           <select
+            id={statusSelectId}
+            name={`status-${c.id}`}
             aria-label={`Update status of ${c.trackingId}`}
             className={`select ${d.updateSelect}`}
             value=""
@@ -360,8 +364,8 @@ export function DepartmentDashboard({
   loadError: string | null;
   filters: { q: string; status: string; page: number };
 }) {
-  console.log(raw[0]);
-  const { update, pending: loading } = useUrlFilters();
+  const { update, pending: loading, refresh } = useUrlFilters();
+  useComplaintRealtime(refresh);
   const actions = useQueueActions();
   const [query, setQuery] = useDebouncedSearch(filters.q, (v) => update({ q: v.trim(), page: null }));
   const rows = raw.map(toRow);
@@ -383,7 +387,7 @@ export function DepartmentDashboard({
       <section className={s.panel} aria-label="Department complaint queue" aria-busy={loading} style={{ opacity: loading ? 0.6 : 1 }}>
         <div className={s.toolbar}>
           <SearchBox value={query} onChange={setQuery} />
-          <select aria-label="Filter by status" className={`select ${s.filter}`} value={filters.status} onChange={(e) => update({ status: e.target.value, page: null })}>
+          <select id="department-status-filter" name="status" aria-label="Filter by status" className={`select ${s.filter}`} value={filters.status} onChange={(e) => update({ status: e.target.value, page: null })}>
             <option value="">All statuses</option>
             <option value="assigned">Assigned</option>
             <option value="in_progress">In progress</option>
@@ -430,7 +434,8 @@ export function DepartmentList({
   loadError: string | null;
   filters: { q: string; sort: "newest" | "oldest"; page: number };
 }) {
-  const { update, pending: loading } = useUrlFilters();
+  const { update, pending: loading, refresh } = useUrlFilters();
+  useComplaintRealtime(refresh);
   const actions = useQueueActions();
   const cfg = LISTS[kind];
   const [query, setQuery] = useDebouncedSearch(filters.q, (v) => update({ q: v.trim(), page: null }));
@@ -450,7 +455,7 @@ export function DepartmentList({
       <section className={s.panel} aria-label={cfg.title} aria-busy={loading} style={{ opacity: loading ? 0.6 : 1 }}>
         <div className={s.toolbar}>
           <SearchBox value={query} onChange={setQuery} />
-          <select aria-label="Sort" className={`select ${s.filter}`} value={filters.sort} onChange={(e) => update({ sort: e.target.value === "oldest" ? "oldest" : null, page: null })}>
+          <select id="department-sort" name="sort" aria-label="Sort" className={`select ${s.filter}`} value={filters.sort} onChange={(e) => update({ sort: e.target.value === "oldest" ? "oldest" : null, page: null })}>
             <option value="newest">Newest first</option>
             <option value="oldest">Oldest first</option>
           </select>
@@ -489,7 +494,8 @@ export function NeedsAttention({
   loadError: string | null;
   filters: { q: string; priority: string; page: number };
 }) {
-  const { update, pending: loading } = useUrlFilters();
+  const { update, pending: loading, refresh } = useUrlFilters();
+  useComplaintRealtime(refresh);
   const actions = useQueueActions();
   const [query, setQuery] = useDebouncedSearch(filters.q, (v) => update({ q: v.trim(), page: null }));
   const rows = raw.map(toRow);
@@ -510,7 +516,7 @@ export function NeedsAttention({
       <section className={s.panel} aria-label="Complaints that need attention" aria-busy={loading} style={{ opacity: loading ? 0.6 : 1 }}>
         <div className={s.toolbar}>
           <SearchBox value={query} onChange={setQuery} />
-          <select aria-label="Filter by priority" className={`select ${s.filter}`} value={filters.priority} onChange={(e) => update({ priority: e.target.value, page: null })}>
+          <select id="department-priority-filter" name="priority" aria-label="Filter by priority" className={`select ${s.filter}`} value={filters.priority} onChange={(e) => update({ priority: e.target.value, page: null })}>
             <option value="">All priority levels</option>
             {priorities.map((p) => (
               <option key={p.id} value={String(p.id)}>{p.name}</option>
@@ -649,6 +655,7 @@ function AddUpdateModal({ row, onClose }: { row: Row; onClose: () => void }) {
           <label htmlFor="dept-update" className={m.label}>Update message <span className="req">*</span></label>
           <textarea
             id="dept-update"
+            name="update-message"
             className={`textarea ${m.textarea}`}
             maxLength={UPDATE_MAX}
             placeholder="e.g. Our maintenance team inspected the area. Repair is scheduled for this week."
