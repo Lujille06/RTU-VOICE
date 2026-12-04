@@ -1,11 +1,15 @@
-.datasetStats {
+.datasetStats,
+.resultStats {
+  list-style: none;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
-  margin: 20px 0 !important;
+  margin: 16px 0 !important;
+  padding: 0;
 }
 
-.datasetStat {
+.datasetStat,
+.resultStat {
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -15,18 +19,21 @@
   background: var(--surface-soft);
 }
 
-.datasetStat::before {
+.datasetStat::before,
+.resultStat::before {
   content: none !important;
 }
 
-.datasetStat strong {
+.datasetStat strong,
+.resultStat strong {
   color: var(--navy);
   font-family: var(--font-playfair);
-  font-size: 24px;
+  font-size: 22px;
   line-height: 1.1;
 }
 
-.datasetStat span {
+.datasetStat span,
+.resultStat span {
   color: #475569;
   font-family: var(--font-inter);
   font-size: 13px;
@@ -47,7 +54,8 @@
 }
 
 @media (max-width: 700px) {
-  .datasetStats {
+  .datasetStats,
+  .resultStats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
@@ -59,11 +67,13 @@
 }
 
 @media (max-width: 420px) {
-  .datasetStats {
+  .datasetStats,
+  .resultStats {
     gap: 8px;
   }
 
-  .datasetStat {
+  .datasetStat,
+  .resultStat {
     padding: 12px;
   }
 }
