@@ -6,6 +6,7 @@ import { Icon } from "@/components/Icon";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Pager } from "@/components/admin/bits";
 import { InlineLoading } from "@/components/InlineLoading";
+import { usePublicComplaintBroadcast } from "@/hooks/useComplaintRealtime";
 import { formatCardDate } from "@/lib/format";
 import { PUBLIC_STATUSES, type Category, type PublicConcern, type PublicStatus } from "@/lib/types";
 import { getPublicComplaints } from "@/actions/studentActions"; // your real path
@@ -26,6 +27,14 @@ export function PublicDashboard({
   const router = useRouter();
   const pathname = usePathname();
   const [filterPending, startTransition] = useTransition();
+  usePublicComplaintBroadcast(() => {
+    setExtra([]);
+    setMatchTotal(null);
+    setExhausted(false);
+    setPage(1);
+    setError(false);
+    router.refresh();
+  });
 
   const status = (PUBLIC_STATUSES as readonly string[]).includes(params.get("status") ?? "") ? (params.get("status") as PublicStatus) : "";
   const rawCategory = params.get("category") ?? "";

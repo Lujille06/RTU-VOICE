@@ -5,6 +5,7 @@ import { BarList, ChartCard, GroupedColumns, SERIES } from "@/components/admin/c
 import { BackToDashboard, adminStyles as s } from "@/components/admin/bits";
 import { useUrlFilters } from "@/components/admin/useUrlFilters";
 import { InlineLoading } from "@/components/InlineLoading";
+import { useComplaintRealtime } from "@/hooks/useComplaintRealtime";
 import type { AdminDashboardStats } from "@/features/admin/adminTypes";
 import type { DepartmentOption } from "@/features/admin/adminUi";
 import styles from "./statistics.module.css";
@@ -20,7 +21,8 @@ export function StatisticsView({
   departments: DepartmentOption[];
   selectedDept: number | null;
 }) {
-  const { update, pending } = useUrlFilters();
+  const { update, pending, refresh } = useUrlFilters();
+  useComplaintRealtime(refresh);
   const deptName = selectedDept ? departments.find((d) => d.id === selectedDept)?.name : undefined;
   const dept = Boolean(selectedDept);
 

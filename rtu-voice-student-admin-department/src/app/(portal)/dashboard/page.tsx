@@ -7,6 +7,7 @@ import { getRecentResolvedPublic } from "@/actions/studentActions";
 import { requireRole } from "@/features/auth/guards";
 import { createClient } from "@/lib/supabase/server";
 import { formatMonthDay } from "@/lib/format";
+import { PublicComplaintRealtimeRefresh } from "./PublicComplaintRealtimeRefresh";
 import styles from "./dashboard.module.css";
 
 export default async function DashboardPage() {
@@ -30,6 +31,7 @@ export default async function DashboardPage() {
 
   return (
     <div className="container">
+      <PublicComplaintRealtimeRefresh />
       <div className="page-head">
         <h1 className="page-title">Welcome back, {me.firstName ?? "there"}</h1>
         <p className="page-subtitle">What would you like to do today?</p>

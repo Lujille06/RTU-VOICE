@@ -6,6 +6,7 @@ import { ComplaintDetailsDialog, ComplaintUpdatesDialog } from "@/components/Com
 import { ComplaintLoadingDialog } from "@/components/ComplaintLoadingDialog";
 import type { DepartmentComplaintDetails } from "@/features/department/departmentTypes";
 import type { TrackedComplaint } from "@/features/student/studentTypes";
+import { useComplaintRealtime } from "@/hooks/useComplaintRealtime";
 import { useToast } from "../Toast";
 
 type Open = { kind: "details" | "updates"; details: DepartmentComplaintDetails } | null;
@@ -16,8 +17,42 @@ export function useDepartmentModals() {
   const [open, setOpen] = useState<Open>(null);
   const [loading, setLoading] = useState<{ trackingId: string; kind: "details" | "updates" } | null>(null);
   const requestId = useRef(0);
+  const detailRefreshId = useRef(0);
+
+  useComplaintRealtime(
+    () => {
+      if (!open) return;
+      const trackingId = open.details.tracking_id;
+      const kind = open.kind;
+      const currentRequest = ++detailRefreshId.current;
+      void getComplaintDetailsDepartment(trackingId).then((res) => {
+        if (currentRequest !== detailRefreshId.current) return;
+        if (res.success && "trackResult" in res && res.trackResult) {
+          setOpen((current) =>
+            current?.kind === kind && current.details.tracking_id === trackingId
+              ? { ...current, details: res.trackResult }
+              : current
+          );
+        } else {
+          console.error("[useDepartmentModals] live detail refresh failed:", res.message);
+        }
+      }).catch((err) => {
+        if (currentRequest === detailRefreshId.current) {
+          console.error("[useDepartmentModals] live detail refresh failed:", err);
+        }
+      });
+    },
+    {
+      enabled: open !== null,
+      trackingId: open?.details.tracking_id,
+      complaintId: open?.details.id,
+      includeUpdates: open !== null,
+    }
+  );
+
   const close = () => {
     requestId.current += 1;
+    detailRefreshId.current += 1;
     setLoading(null);
     setOpen(null);
   };

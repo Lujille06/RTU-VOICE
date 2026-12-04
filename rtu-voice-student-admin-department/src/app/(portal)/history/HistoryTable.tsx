@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
-import { getComplaintDetails } from "@/actions/studentActions";
+import { useEffect, useRef, useState } from "react";
+import { getComplaintDetails, getHistory } from "@/actions/studentActions";
 import { ComplaintDetailsDialog } from "@/components/ComplaintDetailsDialog";
 import { ComplaintLoadingDialog } from "@/components/ComplaintLoadingDialog";
 import { STATUS_LABELS } from "@/components/ComplaintStatusDetails";
 import { StatusBadge } from "@/components/StatusBadge";
+import { useComplaintRealtime } from "@/hooks/useComplaintRealtime";
 import { formatShortDate } from "@/lib/format";
 import type { HistoryRow, TrackedComplaint } from "@/features/student/studentTypes";
 import styles from "./history.module.css";
@@ -22,15 +23,75 @@ export function HistoryTable({
   categoryNames: Record<number, string>;
   loadError: string | null;
 }) {
-  const sorted = [...rows].sort((a, b) => b.created_at.localeCompare(a.created_at)); // newest first
-
+  const [historyRows, setHistoryRows] = useState(rows);
   const [selected, setSelected] = useState<TrackedComplaint | null>(null);
+  const [selectedComplaintId, setSelectedComplaintId] = useState<string | null>(null);
   const [opening, setOpening] = useState<string | null>(null); // tracking ID being loaded
   const [openError, setOpenError] = useState<string | null>(null);
+  const [refreshError, setRefreshError] = useState<string | null>(null);
   const requestId = useRef(0);
+  const historyRequestId = useRef(0);
+  const detailRefreshId = useRef(0);
+  const selectedTrackingId = selected?.tracking_id ?? null;
+  const sorted = [...historyRows].sort((a, b) => b.created_at.localeCompare(a.created_at));
 
-  const openDetails = async (trackingId: string) => {
+  useEffect(() => {
+    historyRequestId.current += 1;
+    setHistoryRows(rows);
+  }, [rows]);
+
+  const refreshHistory = async () => {
+    const currentRequest = ++historyRequestId.current;
+    try {
+      const res = await getHistory();
+      if (currentRequest !== historyRequestId.current) return;
+      if (res.success && res.historyData) {
+        setHistoryRows(res.historyData);
+        setRefreshError(null);
+      } else {
+        setRefreshError(res.message || "Couldn't refresh your history. Please try again.");
+      }
+    } catch (err) {
+      if (currentRequest === historyRequestId.current) {
+        console.error("[HistoryTable] live history refresh failed:", err);
+        setRefreshError("Couldn't refresh your history. Please try again.");
+      }
+    }
+  };
+
+  useComplaintRealtime(() => {
+    void refreshHistory();
+  });
+  useComplaintRealtime(
+    () => {
+      if (!selectedTrackingId) return;
+      const currentRequest = ++detailRefreshId.current;
+      void getComplaintDetails(selectedTrackingId).then((res) => {
+        if (currentRequest !== detailRefreshId.current) return;
+        const updatedComplaint = res.success && "trackResult" in res ? res.trackResult : null;
+        if (updatedComplaint) {
+          setSelected((current) => current?.tracking_id === selectedTrackingId ? updatedComplaint : current);
+        } else {
+          console.error("[HistoryTable] live detail refresh failed:", res.message);
+        }
+      }).catch((err) => {
+        if (currentRequest === detailRefreshId.current) {
+          console.error("[HistoryTable] live detail refresh failed:", err);
+        }
+      });
+    },
+    {
+      enabled: selectedTrackingId !== null,
+      trackingId: selectedTrackingId ?? undefined,
+      complaintId: selectedComplaintId ?? undefined,
+      includeUpdates: true,
+    }
+  );
+
+  const openDetails = async (trackingId: string, complaintId: string) => {
     if (opening) return;
+    detailRefreshId.current += 1;
+    setSelectedComplaintId(complaintId);
     const currentRequest = ++requestId.current;
     setOpening(trackingId);
     setOpenError(null);
@@ -56,6 +117,12 @@ export function HistoryTable({
     setOpening(null);
   };
 
+  const closeDetails = () => {
+    detailRefreshId.current += 1;
+    setSelected(null);
+    setSelectedComplaintId(null);
+  };
+
   return (
     <div className="container">
       <div className="page-head">
@@ -69,6 +136,11 @@ export function HistoryTable({
       {openError ? (
         <p className="alert alert-error" role="alert">
           {openError}
+        </p>
+      ) : null}
+      {refreshError ? (
+        <p className="alert alert-error" role="alert">
+          {refreshError}
         </p>
       ) : null}
 
@@ -112,7 +184,7 @@ export function HistoryTable({
                       aria-label={`View details for ${c.tracking_id}`}
                       aria-busy={opening === c.tracking_id}
                       disabled={opening !== null}
-                      onClick={() => openDetails(c.tracking_id)}
+                      onClick={() => openDetails(c.tracking_id, c.id)}
                     >
                       {c.tracking_id}
                     </button>
@@ -132,7 +204,7 @@ export function HistoryTable({
       )}
 
       {opening ? <ComplaintLoadingDialog trackingId={opening} kind="details" onClose={closeLoading} /> : null}
-      {selected ? <ComplaintDetailsDialog complaint={selected} onClose={() => setSelected(null)} /> : null}
+      {selected ? <ComplaintDetailsDialog complaint={selected} onClose={closeDetails} /> : null}
     </div>
   );
 }

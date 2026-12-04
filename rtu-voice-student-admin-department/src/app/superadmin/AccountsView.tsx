@@ -12,6 +12,7 @@ import { useToast } from "@/components/Toast";
 import { InlineLoading } from "@/components/InlineLoading";
 import { useDebouncedSearch, useUrlFilters } from "@/components/admin/useUrlFilters";
 import type { StaffAccountRow, StaffRole } from "@/features/superAdmin/superAdminTypes";
+import { useSuperAdminRealtime } from "@/hooks/useSuperAdminRealtime";
 import { validateEmail, validateName } from "@/lib/validation";
 
 type Department = { id: number; name: string };
@@ -43,6 +44,7 @@ export function AccountsView({
 }) {
   const toast = useToast();
   const { params, update, pending: loading, refresh } = useUrlFilters();
+  useSuperAdminRealtime(refresh);
   const role = params.get("role") ?? "";
   const status = params.get("status") ?? "active"; // the page shows active accounts unless told otherwise
   const [query, setQuery] = useDebouncedSearch(params.get("q") ?? "", (v) => update({ q: v, page: 1 }));

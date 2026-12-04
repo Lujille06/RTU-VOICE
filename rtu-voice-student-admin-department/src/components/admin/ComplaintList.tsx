@@ -2,6 +2,7 @@
 // src/components/admin/ComplaintList.tsx  (replaces the demo-store version)
 
 import { useEffect, useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
 import type { ComplaintRow } from "@/features/admin/adminTypes";
 import { asPriority, asStatus, type DepartmentOption } from "@/features/admin/adminUi";
 import { formatShortDate } from "@/lib/format";
@@ -10,6 +11,7 @@ import { BackToDashboard, EmptyState, Pager, PriorityPill, SearchBox, StatusPill
 import { useComplaintModals } from "./useComplaintModals";
 import { useUrlFilters } from "./useUrlFilters";
 import { InlineLoading } from "@/components/InlineLoading";
+import { useComplaintRealtime } from "@/hooks/useComplaintRealtime";
 
 export type ListKind = "total" | "assigned" | "progress" | "resolved";
 
@@ -61,7 +63,10 @@ type Props = {
 export function ComplaintList({ kind, rows, total, statusTotal, page, departments, filters, loadError }: Props) {
   const modals = useComplaintModals(departments);
   const { set, pending: loading } = useUrlFilters();
+  const router = useRouter();
   const cfg = CONFIG[kind];
+
+  useComplaintRealtime(() => router.refresh());
 
   const [query, setQuery] = useState(filters.q);
   useEffect(() => {

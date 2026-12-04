@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useEffectEvent, useId, useRef, useState, type FormEvent } from "react";
 import { renameAccount } from "@/actions/superAdminActions";
 import { EmptyState, Pager, SearchBox, adminStyles as s } from "@/components/admin/bits";
 import m from "@/components/admin/modals.module.css";
@@ -12,6 +12,7 @@ import { useToast } from "@/components/Toast";
 import { useDebouncedSearch, useUrlFilters } from "@/components/admin/useUrlFilters";
 import { formatShortDate } from "@/features/shared/sharedUtils";
 import type { StudentAccountRow } from "@/features/superAdmin/superAdminTypes";
+import { createClient } from "@/lib/supabase/client";
 import { validateName } from "@/lib/validation";
 
 type Confirming = { student: StudentAccountRow; action: "deactivate" | "reactivate" } | null;
@@ -34,12 +35,68 @@ export function StudentsAccountsView({
   error: string | null;
 }) {
   const { params, update, pending: loading, refresh } = useUrlFilters();
+  const refreshOnUserChange = useEffectEvent(refresh);
+  const hookId = useId().replace(/[^a-zA-Z0-9]/g, "");
+  const channelGeneration = useRef(0);
   const statusParam = params.get("status");
   const status = statusParam === "all" || statusParam === "inactive" ? statusParam : "active";
   const [query, setQuery] = useDebouncedSearch(params.get("q") ?? "", (value) => update({ q: value, page: 1 }));
   const [renaming, setRenaming] = useState<StudentAccountRow | null>(null);
   const [confirming, setConfirming] = useState<Confirming>(null);
   const filtered = Boolean(query || status !== "active");
+
+  useEffect(() => {
+    const supabase = createClient();
+    let active = true;
+    let subscribedOnce = false;
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+    const channelId = `${hookId}-${++channelGeneration.current}`;
+
+    const subscribe = async () => {
+      try {
+        await supabase.realtime.setAuth();
+        if (!active) return;
+
+        channel = supabase
+          .channel(`superadmin-student-accounts:${channelId}`)
+          .on(
+            "postgres_changes",
+            { event: "*", schema: "public", table: "users" },
+            (payload) => {
+              if (!active) return;
+              if (process.env.NODE_ENV === "development") {
+                console.info("[superadmin users realtime] change received:", payload.eventType);
+              }
+              refreshOnUserChange();
+            }
+          )
+          .subscribe((status, error) => {
+            if (!active) return;
+            if (status === "SUBSCRIBED") {
+              if (process.env.NODE_ENV === "development") {
+                console.info("[superadmin users realtime] subscribed");
+              }
+              if (subscribedOnce) refreshOnUserChange();
+              subscribedOnce = true;
+            } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+              console.warn("[superadmin users realtime] subscription failed:", {
+                status,
+                detail: error?.message ?? "No error details returned.",
+              });
+            }
+          });
+      } catch (error) {
+        if (active) console.error("[superadmin users realtime] setup failed:", error);
+      }
+    };
+
+    void subscribe();
+
+    return () => {
+      active = false;
+      if (channel) void supabase.removeChannel(channel);
+    };
+  }, [hookId]);
 
   return (
     <div className="container">

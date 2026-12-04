@@ -2,6 +2,7 @@
 // src/app/admin/AdminDashboard.tsx  (replaces the demo-store version)
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Icon } from "@/components/Icon";
 import { EmptyState, LockedChip, Pager, PriorityDot, SearchBox, StatusPill, adminStyles as s } from "@/components/admin/bits";
 import { StatCards, type StatCounts } from "@/components/admin/StatCards";
@@ -9,6 +10,7 @@ import { ReturnedPill } from "@/components/admin/ReturnedInfo";
 import { useComplaintModals } from "@/components/admin/useComplaintModals";
 import { useUrlFilters } from "@/components/admin/useUrlFilters";
 import { InlineLoading } from "@/components/InlineLoading";
+import { useComplaintRealtime } from "@/hooks/useComplaintRealtime";
 import type { OngoingComplaint, PendingComplaint } from "@/features/admin/adminTypes";
 import { asPriority, asStatus, ongoingSla, type DepartmentOption } from "@/features/admin/adminUi";
 import { formatShortDate } from "@/lib/format";
@@ -46,6 +48,9 @@ function toStatCounts(c: Record<string, number> | null): StatCounts {
 export function AdminDashboard({ tab, counts, pending, master, departments, loadError, filters }: Props) {
   const { set, pending: tabLoading } = useUrlFilters();
   const modals = useComplaintModals(departments);
+  const router = useRouter();
+
+  useComplaintRealtime(() => router.refresh());
 
   const setTab = (t: "pending" | "master") => set({ tab: t === "master" ? "master" : null, q: null, sort: null, status: null, dept: null });
 

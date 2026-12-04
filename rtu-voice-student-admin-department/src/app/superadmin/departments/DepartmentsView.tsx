@@ -12,6 +12,7 @@ import { useToast } from "@/components/Toast";
 import { InlineLoading } from "@/components/InlineLoading";
 import { useDebouncedSearch, useUrlFilters } from "@/components/admin/useUrlFilters";
 import type { DepartmentAccountRow } from "@/features/superAdmin/superAdminTypes";
+import { useSuperAdminRealtime } from "@/hooks/useSuperAdminRealtime";
 
 type Editing = { type: "add" } | { type: "rename"; dept: DepartmentAccountRow } | null;
 type Confirming = { dept: DepartmentAccountRow; action: "deactivate" | "reactivate" } | null;
@@ -34,6 +35,7 @@ export function DepartmentsView({
 }) {
   const toast = useToast();
   const { params, update, pending: loading, refresh } = useUrlFilters();
+  useSuperAdminRealtime(refresh, { includeComplaintCountChanges: true });
   const statusParam = params.get("status");
   const status = statusParam === "active" || statusParam === "inactive" ? statusParam : "all";
   const [query, setQuery] = useDebouncedSearch(params.get("q") ?? "", (v) => update({ q: v, page: 1 }));
