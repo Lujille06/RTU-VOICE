@@ -1,13 +1,17 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { BarList, ChartCard, GroupedColumns, SERIES } from "@/components/admin/charts";
 import { BackToDashboard, adminStyles as s } from "@/components/admin/bits";
+import { useComplaintRealtime } from "@/hooks/useComplaintRealtime";
 import type { DepartmentDashboardStats } from "@/features/department/departmentTypes";
 import styles from "./statistics.module.css";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 export function DepartmentStatisticsView({ stats }: { stats: DepartmentDashboardStats }) {
+  const router = useRouter();
+  useComplaintRealtime(() => router.refresh());
   const { kpis } = stats;
   const byPriority = stats.by_priority.map((r) => ({ label: r.name, value: r.count }));
   const monthly = stats.monthly.map((r) => ({

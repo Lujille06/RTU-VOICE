@@ -12,6 +12,7 @@ export function Footer() {
         <nav className={styles.links} aria-label="Footer">
           <span className={styles.heading}>Links</span>
           <Link href="/about">About</Link>
+          <Link href="/about/ai-model">About our AI model</Link>
           <Link href="/privacy">Privacy Notice</Link>
           <Link href="/terms">Terms of Use</Link>
         </nav>

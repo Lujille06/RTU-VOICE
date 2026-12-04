@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentUser } from "@/features/auth/guards";
 import type { ActionResult, ActionState, ComplaintListData } from "@/features/shared/sharedTypes";
-import { UUID_RE, cleanSearch, roundTo, toPage, pageParams, totalPagesOf } from "@/features/shared/sharedUtils";
+import { UUID_RE, cleanSearch, roundTo, statusLabel, toPage, pageParams, totalPagesOf } from "@/features/shared/sharedUtils";
 import { runAfterResponse } from "@/features/shared/background";
 import {
   DEPARTMENT_LISTS,
@@ -91,7 +91,7 @@ export async function updateComplaintStatus(
   runAfterResponse(async () => {
     const found = await loadStudentForEmail(complaintId, "updateStatus");
     if (!found) return;
-    await sendStatusUpdateEmail({ ...found.student, tracking_id: found.trackingId, status: newStatus });
+    await sendStatusUpdateEmail({ ...found.student, tracking_id: found.trackingId, status: statusLabel(newStatus) });
   }, "updateComplaintStatus email");
 
   // revalidatePath("/department/complaints"); // <- your route, if using Next.js caching

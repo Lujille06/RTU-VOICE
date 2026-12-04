@@ -3,10 +3,12 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type RefObject } from "react";
+import { useRouter } from "next/navigation";
 import { Icon } from "../Icon";
 import { Logo } from "../Logo";
 import styles from "./PortalHeader.module.css";
 import { useCurrentUser } from "./CurrentUserContext";
+import { usePortalIdentityRealtime } from "@/hooks/usePortalIdentityRealtime";
 // ...
 interface PortalHeaderProps {
   homeHref: string;
@@ -35,9 +37,37 @@ export function PortalHeader({
   consoleSub,
 }: PortalHeaderProps) {
   const session = useCurrentUser();
+  const router = useRouter();
   const pathname = usePathname();
   const [profileOpen, setProfileOpen] = useState(false);
+  const [accountName, setAccountName] = useState({
+    id: session.id,
+    firstName: session.firstName,
+    lastName: session.lastName,
+  });
+  const [departmentName, setDepartmentName] = useState(consoleSub);
   const profileRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setAccountName({ id: session.id, firstName: session.firstName, lastName: session.lastName });
+  }, [session.firstName, session.id, session.lastName]);
+
+  useEffect(() => {
+    setDepartmentName(consoleSub);
+  }, [consoleSub]);
+
+  usePortalIdentityRealtime(session, (table, record) => {
+    if (table === "users" && record?.id === session.id) {
+      setAccountName({
+        id: session.id,
+        firstName: typeof record.first_name === "string" || record.first_name === null ? record.first_name : session.firstName,
+        lastName: typeof record.last_name === "string" || record.last_name === null ? record.last_name : session.lastName,
+      });
+    } else if (table === "departments" && typeof record?.name === "string") {
+      setDepartmentName(record.name);
+    }
+    router.refresh();
+  });
 
   useEffect(() => {
     setProfileOpen(false);
@@ -58,8 +88,11 @@ export function PortalHeader({
   }, [profileOpen]);
 
   if (!session) return null;
-  const fullName = [session.firstName, session.lastName].filter(Boolean).join(" ") || session.email || "Account";
-  const initial = (session.lastName || session.firstName || session.email || "S").charAt(0).toUpperCase();
+  const firstName = accountName.id === session.id ? accountName.firstName : session.firstName;
+  const lastName = accountName.id === session.id ? accountName.lastName : session.lastName;
+  const fullName = [firstName, lastName].filter(Boolean).join(" ") || session.email || "Account";
+  const initial = (lastName || firstName || session.email || "S").charAt(0).toUpperCase();
+  const displayedConsoleSub = departmentName ?? consoleSub;
 
   return (
     <header className={styles.header}>
@@ -71,10 +104,10 @@ export function PortalHeader({
       </div>
       {consoleLabel ? (
         <div className={styles.headerRight}>
-          {consoleSub ? (
+          {displayedConsoleSub ? (
             <span className={styles.consoleBlock}>
               <span className={styles.console}>{consoleLabel}</span>
-              <span className={styles.consoleSub}>{consoleSub}</span>
+              <span className={styles.consoleSub}>{displayedConsoleSub}</span>
             </span>
           ) : (
             <span className={styles.console}>{consoleLabel}</span>
@@ -87,7 +120,7 @@ export function PortalHeader({
             email={session.email ?? ""}
             initial={initial}
             profileHref={profileHref}
-            consoleSub={consoleSub}
+            consoleSub={displayedConsoleSub}
             onRequestLogout={() => {
               setProfileOpen(false);
               onRequestLogout();

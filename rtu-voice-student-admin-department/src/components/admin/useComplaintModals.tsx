@@ -9,6 +9,7 @@ import { ComplaintLoadingDialog } from "@/components/ComplaintLoadingDialog";
 import type { AdminComplaintDetails, OngoingComplaint } from "@/features/admin/adminTypes";
 import type { DepartmentOption } from "@/features/admin/adminUi";
 import type { TrackedComplaint } from "@/features/student/studentTypes";
+import { useComplaintRealtime } from "@/hooks/useComplaintRealtime";
 import { Modal } from "../Modal";
 import { useToast } from "../Toast";
 import m from "./modals.module.css";
@@ -37,8 +38,48 @@ export function useComplaintModals(departments: DepartmentOption[]) {
   const [open, setOpen] = useState<Open>(null);
   const [loading, setLoading] = useState<{ trackingId: string; kind: "details" | "updates" } | null>(null);
   const requestId = useRef(0);
+  const detailRefreshId = useRef(0);
+  const openDetail = open?.kind === "details" || open?.kind === "updates" ? open : null;
+  const openTrackingId = openDetail?.details.tracking_id ?? null;
+
+  useComplaintRealtime(
+    () => {
+      if (!openDetail || !openTrackingId) return;
+      const currentRequest = ++detailRefreshId.current;
+      void getComplaintDetails(openTrackingId).then((res) => {
+        if (currentRequest !== detailRefreshId.current) return;
+        if (res.success && "trackResult" in res && res.trackResult) {
+          setOpen((current) => {
+            if (
+              !current ||
+              (current.kind !== "details" && current.kind !== "updates") ||
+              current.kind !== openDetail.kind ||
+              current.details.tracking_id !== openTrackingId
+            ) {
+              return current;
+            }
+            return { ...current, details: res.trackResult };
+          });
+        } else {
+          console.error("[useComplaintModals] live detail refresh failed:", res.message);
+        }
+      }).catch((err) => {
+        if (currentRequest === detailRefreshId.current) {
+          console.error("[useComplaintModals] live detail refresh failed:", err);
+        }
+      });
+    },
+    {
+      enabled: openTrackingId !== null,
+      trackingId: openTrackingId ?? undefined,
+      complaintId: openDetail?.details.id,
+      includeUpdates: openTrackingId !== null,
+    }
+  );
+
   const close = () => {
     requestId.current += 1;
+    detailRefreshId.current += 1;
     setLoading(null);
     setOpen(null);
   };

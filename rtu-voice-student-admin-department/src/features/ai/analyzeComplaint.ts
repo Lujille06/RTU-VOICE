@@ -8,7 +8,7 @@ type Provider = "custom" | "openrouter" | "groq";
 
 const ATTEMPTS: Attempt[] = [
   // Your fine-tuned model first, then the existing APIs as safety net
-  { provider: "custom", model: process.env.CUSTOM_MODEL ?? "complaint-model-v3", timeoutMs: 25_000 },
+  { provider: "custom", model: process.env.CUSTOM_MODEL ?? "complaint-model-v7", timeoutMs: 25_000 },
   { provider: "openrouter", model: process.env.OPENROUTER_MODEL ?? "nvidia/nemotron-3-ultra-550b-a55b:free", timeoutMs: 10_000 },
   { provider: "openrouter", model: process.env.OPENROUTER_FALLBACK ?? "google/gemma-4-31b-it:free", timeoutMs: 10_000 },
   { provider: "groq", model: process.env.GROQ_MODEL ?? "openai/gpt-oss-120b", timeoutMs: 15_000 },

@@ -47,6 +47,7 @@ export function ReturnToAdminModal({
           </label>
           <textarea
             id="return-reason"
+            name="return-reason"
             className={`input ${m.textarea}`}
             value={reason}
             maxLength={MAX_REASON}

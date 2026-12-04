@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Icon } from "@/components/Icon";
 import { LegalBody, LegalHero, LegalSection, legalStyles as s } from "@/components/legal/Legal";
 
@@ -245,6 +246,10 @@ export default function PrivacyPage() {
             This is not a guarantee that every identifying detail will be removed. The dashboard does not show the original
             title or description, the student’s name, or priority.
           </p>
+          <p>
+            Read <Link href="/about/ai-model">About our AI model</Link> for its training, evaluation results, and
+            limitations.
+          </p>
         </LegalSection>
 
         <LegalSection n={9} title="Service providers">
@@ -252,7 +257,16 @@ export default function PrivacyPage() {
             <li>Supabase: database, authentication, and storage.</li>
             <li>Vercel: hosting.</li>
             <li>
-              OpenRouter: used when configured; if both services are configured, it is attempted before Groq. OpenRouter
+              RTU Voice self-hosted AI model endpoint: when configured, the application tries this endpoint first and
+              sends it the complaint title and description for analysis. The endpoint returns a priority and, for public
+              complaints, an AI-written title and summary. The model name and hosting setup can vary by deployment. In
+              the v7 setup described on the{" "}
+              <Link href="/about/ai-model">About our AI model</Link> page, Ollama serves the model and a Cloudflare
+              Tunnel connects the application to it. The endpoint's hosting and data-retention settings depend on the
+              deployment and have not been independently verified here.
+            </li>
+            <li>
+              OpenRouter: used when configured after the self-hosted endpoint; it is attempted before Groq. OpenRouter
               says it does not use inputs or outputs to train its own models, but the model providers it routes to have
               their own data practices, which can vary by provider.
               See its{" "}
@@ -275,8 +289,10 @@ export default function PrivacyPage() {
             </li>
           </ul>
           <p>
-            When AI processing runs, the original title and description are sent to the provider being attempted. Model
-            providers used through OpenRouter may have separate retention and training practices.
+            When AI processing runs, the original title and description are sent to the configured provider being
+            attempted. If the self-hosted endpoint is unavailable or fails, configured OpenRouter or Groq models may
+            receive the same complaint text as fallbacks. Model providers used through OpenRouter may have separate
+            retention and training practices.
           </p>
         </LegalSection>
 
