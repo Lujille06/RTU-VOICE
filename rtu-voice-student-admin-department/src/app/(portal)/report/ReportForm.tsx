@@ -346,7 +346,7 @@ export default function ReportForm({ categories }: { categories: CategoryOption[
 
         <p className={styles.shield}>
           <Icon name="shield-check" size={18} />
-          Your concern is identity-shielded. Only authorized administrators can link it to your account.
+          Your concern is identity-shielded. Only authorized personnel with database access can link it to your account.
         </p>
 
         {submitError ? (
