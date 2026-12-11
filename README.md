@@ -18,9 +18,9 @@ the superadmin. The requirements are defined in the System Requirements Specific
   the activity log.
 
 The application uses Next.js App Router, React, TypeScript, CSS Modules, Supabase Auth and
-PostgreSQL RPCs, Resend for email, and OpenRouter (with Groq as a fallback) for AI-assisted complaint
-analysis. Complaint and account data is not stored in browser `localStorage`; the Department Portal
-stores only guidance-hint preferences and dismissals there.
+PostgreSQL RPCs, Resend for email, and an optional custom OpenAI-compatible endpoint, OpenRouter,
+and Groq for AI-assisted complaint analysis. Complaint and account data is not stored in browser
+`localStorage`; the Department Portal stores only guidance-hint preferences and dismissals there.
 
 ## Key rules
 
@@ -49,14 +49,9 @@ stores only guidance-hint preferences and dismissals there.
   by this application
 - A private Supabase Storage bucket named `complaint-evidence`
 - A Resend account and verified sender address for OTP and notification email
-- At least one AI provider key (OpenRouter and/or Groq). Without a working provider, admins cannot
-  assign concerns, because the AI priority is required at assignment.
+- At least one working AI provider: a configured custom endpoint, an OpenRouter key, or a Groq key.
+  Without one, admins cannot assign concerns because the AI priority is required at assignment.
 - The scheduled retention jobs (see Data retention)
-
-> **Backend setup is separate.** This repository does not include database migrations, seed scripts,
-> or the scheduled jobs. The required Supabase schema, RPC functions, storage bucket, policies, and
-> cron jobs must be provisioned in the Supabase project before the application can perform its data
-> operations.
 
 ## Local setup
 
@@ -81,8 +76,13 @@ NEXT_PUBLIC_SITE_URL=http://localhost:3000
 # Optional: append the portal link to notification emails.
 NEXT_PUBLIC_APP_URL=http://localhost:3000
 
-# AI analysis. Providers are tried in this order: OpenRouter (primary, then fallback), then Groq.
-# Only providers with a key are used. At least one key is needed to assign concerns.
+# Optional custom OpenAI-compatible chat-completions endpoint (tried first when configured).
+# CUSTOM_URL=
+# CUSTOM_API_KEY=ollama
+# CUSTOM_MODEL=complaint-model-v7
+
+# AI analysis. After the custom endpoint, OpenRouter primary/fallback and then Groq primary/fallback
+# are tried. Only configured providers are used; at least one working provider is needed to assign.
 OPENROUTER_API_KEY=
 # OPENROUTER_MODEL=nvidia/nemotron-3-ultra-550b-a55b:free
 # OPENROUTER_FALLBACK=google/gemma-4-31b-it:free
@@ -197,8 +197,9 @@ them, admins and superadmin: all). Staff see neutral labels such as "Evidence 1"
 ## AI analysis
 
 When an admin assigns a department for the first time, a server-only function sends the original
-title and description (truncated) to the AI providers, trying them in order: OpenRouter (primary
-model), OpenRouter (fallback model), Groq, then a second Groq model, within a 35-second total limit.
+title and description (truncated) to the AI providers. If configured, a custom OpenAI-compatible
+chat-completions endpoint is tried first, followed by OpenRouter (primary model), OpenRouter
+(fallback model), Groq, then a second Groq model. The attempts share a 60-second total limit.
 It returns a priority and, only when the student opted in to sharing, a depersonalized public title
 and summary. If every attempt fails, the assignment fails and the admin can retry. The text sent to
 the provider is described in the Privacy Notice. Run `npm run test:ai` to test the AI setup.
